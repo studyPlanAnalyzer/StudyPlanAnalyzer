@@ -9,6 +9,10 @@ import type { BillingInfo } from '@/lib/billing/pricing';
 import { daysUntil, formatDay, formatInstantDay, todayKey } from '@/lib/utils/date-utils';
 import { breakReminder, breakReminderText } from '@/lib/utils/exam-break';
 import { planStatusShort, type PlanStatus } from '@/lib/utils/plan-status';
+import { CATEGORY_ORDER } from '@/lib/types/daily-challenge';
+
+/** Every daily quiz has one question per category. */
+const QUIZ_QUESTIONS = CATEGORY_ORDER.length;
 
 export interface StudentSummary {
   id: string;
@@ -569,7 +573,7 @@ export function StudentCard({ student: s, stats, onDelete }: StudentCardProps) {
           </div>
 
           <h3 className="mb-5 text-[25px] font-black leading-tight tracking-tight text-black sm:text-[27px]">
-            3 quick questions
+            {QUIZ_QUESTIONS} quick questions
           </h3>
 
           <p className="mb-7 text-[15px] leading-6 text-black">
@@ -579,7 +583,7 @@ export function StudentCard({ student: s, stats, onDelete }: StudentCardProps) {
 
           {/* Quiz information */}
           <div className="mb-2 flex items-center justify-between text-sm font-medium text-black">
-            <span>3 questions</span>
+            <span>{QUIZ_QUESTIONS} questions</span>
             <span className="font-bold">~2 min</span>
           </div>
 

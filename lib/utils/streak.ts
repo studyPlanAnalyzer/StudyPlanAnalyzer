@@ -1,54 +1,42 @@
 import type { DayCompletion } from '@/lib/types/todo';
 
-function isFullyDone(day: DayCompletion | undefined): boolean {
-  return !!day && day.total > 0 && day.completed === day.total;
-}
-
-function prevDateKey(dateKey: string): string {
-  const d = new Date(`${dateKey}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
+function isFullyDone(day: DayCompletion): boolean {
+  return day.completed === day.total;
 }
 
 /**
- * currentStreak: consecutive fully-completed days counting back from today.
- * If today isn't fully done yet (or has no tasks at all), that doesn't break
- * the streak — the day isn't over — so counting starts from yesterday instead.
+ * The to-do streak. Only days that had to-dos count:
  *
- * longestStreak: the longest run of consecutive fully-completed calendar days
- * anywhere in the history. A day with no todos at all (a gap) breaks a run,
- * same as an incomplete day does.
+ * - a day with every to-do ticked adds 1;
+ * - a day with a to-do left unticked ends the run;
+ * - a day with nothing on it is passed over: it neither adds to the streak
+ *   nor breaks it (there was nothing to do).
+ *
+ * currentStreak: the run that reaches the latest day with to-dos, up to today.
+ * Today, if it isn't all ticked yet, doesn't break it — the day isn't over —
+ * so counting starts from the day before.
+ *
+ * longestStreak: the longest such run anywhere in the history.
  */
 export function computeStreaks(days: DayCompletion[], todayKey: string) {
-  const byDate = new Map(days.map((d) => [d.date, d]));
+  const withTasks = days
+    .filter((d) => d.total > 0 && d.date <= todayKey)
+    .sort((a, b) => a.date.localeCompare(b.date));
 
-  let cursor = todayKey;
-  if (!isFullyDone(byDate.get(cursor))) {
-    cursor = prevDateKey(cursor);
-  }
+  // Newest first; an unfinished today is still in progress.
+  const newestFirst = [...withTasks].reverse();
+  if (newestFirst[0]?.date === todayKey && !isFullyDone(newestFirst[0])) newestFirst.shift();
   let currentStreak = 0;
-  while (isFullyDone(byDate.get(cursor))) {
+  for (const day of newestFirst) {
+    if (!isFullyDone(day)) break;
     currentStreak++;
-    cursor = prevDateKey(cursor);
   }
 
-  const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
   let longestStreak = 0;
   let running = 0;
-  let prevDate: string | null = null;
-
-  for (const day of sorted) {
-    const done = isFullyDone(day);
-    const consecutive = prevDate !== null && prevDateKey(day.date) === prevDate;
-    if (done && consecutive) {
-      running += 1;
-    } else if (done) {
-      running = 1;
-    } else {
-      running = 0;
-    }
+  for (const day of withTasks) {
+    running = isFullyDone(day) ? running + 1 : 0;
     longestStreak = Math.max(longestStreak, running);
-    prevDate = day.date;
   }
 
   return { currentStreak, longestStreak };

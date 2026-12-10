@@ -14,7 +14,7 @@ import { withErrorHandling } from "@/lib/api/handler";
  * This endpoint accepts a JSON array of rows shaped like:
  *
  *   {
- *     "category": "IQ_LOGIC" | "SCIENCE" | "GENERAL_KNOWLEDGE",
+ *     "category": "IQ_LOGIC" | "SCIENCE" | "GENERAL_KNOWLEDGE" | "TECH_AI" | "MATHEMATICS",
  *     "gradeGroup": "GROUP_4_7" | "GROUP_8_10",
  *     "difficulty": "easy" | "medium" | "hard",   // optional, defaults to "medium"
  *     "questionText": "What comes next in the sequence: 2, 4, 8, 16, ?",

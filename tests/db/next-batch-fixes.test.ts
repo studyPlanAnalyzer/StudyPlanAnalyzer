@@ -214,6 +214,13 @@ describe('next batch of fixes', { skip: SKIP_DB }, () => {
     assert.deepEqual(await usage(), [0, null]);
     assert.equal((await pub(date)).status, 201);
     assert.deepEqual(await usage(), [1, date]); // not 2
+
+    // Analytics gives the average out of the quiz's own number of questions.
+    const analytics = await import('@/app/api/admin/analytics/route');
+    const res = await call(analytics.GET as Handler, '/x', { who: 'admin' });
+    assert.equal(res.status, 200);
+    const row = ((await res.json()).days as { date: string; totalQuestions: number }[]).find((d) => d.date === date);
+    assert.equal(row?.totalQuestions, cats.length);
   });
 
   test('moving a test\'s date redoes the trend effects in the new order', async () => {

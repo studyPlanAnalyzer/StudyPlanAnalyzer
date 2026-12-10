@@ -21,6 +21,16 @@ export const GET = withErrorHandling(async (req: NextRequest) => {
     quizIds.length > 0
       ? await db.select().from(schema.quizAttempts).where(inArray(schema.quizAttempts.dailyQuizId, quizIds))
       : [];
+  // How many questions each quiz has, so its average reads "out of" that.
+  const questionCounts =
+    quizIds.length > 0
+      ? await db
+          .select({ quizId: schema.dailyQuizQuestions.dailyQuizId, n: count() })
+          .from(schema.dailyQuizQuestions)
+          .where(inArray(schema.dailyQuizQuestions.dailyQuizId, quizIds))
+          .groupBy(schema.dailyQuizQuestions.dailyQuizId)
+      : [];
+  const questionsOf = new Map(questionCounts.map((r) => [r.quizId, r.n]));
   const quizIdSet = new Set(quizIds);
   const relevantAttempts = attempts.filter((a) => quizIdSet.has(a.dailyQuizId));
 
@@ -37,13 +47,21 @@ export const GET = withErrorHandling(async (req: NextRequest) => {
     gradeGroup: string;
     attemptsCount: number;
     averageScore: number;
+    /** The quiz's number of questions: what the average score is out of. */
+    totalQuestions: number;
   }
 
   const statsMap = new Map<string, DayGroupStat>();
   for (const quiz of quizzes) {
     const key = `${quiz.date}|${quiz.gradeGroup}`;
     if (!statsMap.has(key)) {
-      statsMap.set(key, { date: quiz.date, gradeGroup: quiz.gradeGroup, attemptsCount: 0, averageScore: 0 });
+      statsMap.set(key, {
+        date: quiz.date,
+        gradeGroup: quiz.gradeGroup,
+        attemptsCount: 0,
+        averageScore: 0,
+        totalQuestions: questionsOf.get(quiz.id) ?? 0,
+      });
     }
   }
 

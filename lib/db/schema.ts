@@ -754,7 +754,7 @@ export const dailyQuizzesRelations = relations(dailyQuizzes, ({ many }) => ({
   quizAttempts: many(quizAttempts),
 }));
 
-// daily_quiz_questions (which 3 questions make up a given daily quiz, in order)
+// daily_quiz_questions (which questions make up a given daily quiz, in order: one per category)
 export const dailyQuizQuestions = pgTable(
   'daily_quiz_questions',
   {
@@ -765,7 +765,7 @@ export const dailyQuizQuestions = pgTable(
     questionId: uuid('question_id')
       .notNull()
       .references(() => questions.id, { onDelete: 'restrict' }),
-    order: integer('order').notNull(), // 0 = IQ & Logic, 1 = Science, 2 = General Knowledge
+    order: integer('order').notNull(), // position in CATEGORY_ORDER: 0 = IQ & Logic … 4 = Mathematics
   },
   (t) => ({
     dailyQuizIdIdx: index('daily_quiz_questions_daily_quiz_id_idx').on(
