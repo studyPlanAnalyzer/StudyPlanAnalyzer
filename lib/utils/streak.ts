@@ -4,11 +4,41 @@ function isFullyDone(day: DayCompletion): boolean {
   return day.completed === day.total;
 }
 
+/** Something on a day's list: a to-do, or a study session on Today. */
+export interface DayItem {
+  date: string;
+  done: boolean;
+}
+
 /**
- * The to-do streak. Only days that had to-dos count:
+ * A day's to-dos and study sessions together, as one total per day, so a day
+ * is complete only when every to-do is ticked AND every session is done.
+ * Sessions: the required ones on Today (not optional ones), done meaning
+ * completed or partly completed; a skipped or missed one isn't done.
+ */
+export function dayCompletions(todos: DayItem[], sessions: DayItem[]): DayCompletion[] {
+  const byDate = new Map<string, DayCompletion>();
+  for (const item of [...todos, ...sessions]) {
+    const day = byDate.get(item.date) ?? { date: item.date, total: 0, completed: 0 };
+    day.total += 1;
+    if (item.done) day.completed += 1;
+    byDate.set(item.date, day);
+  }
+  return Array.from(byDate.values());
+}
+
+/** Whether a study session counts as done for the streak. */
+export function sessionDone(status: string): boolean {
+  return status === 'completed' || status === 'partly_completed';
+}
+
+/**
+ * The streak, over days built by dayCompletions. Only days with something
+ * on them count:
  *
- * - a day with every to-do ticked adds 1;
- * - a day with a to-do left unticked ends the run;
+ * - a day with every to-do ticked and every session done adds 1;
+ * - a day with a to-do left unticked, or a session skipped or missed, ends
+ *   the run;
  * - a day with nothing on it is passed over: it neither adds to the streak
  *   nor breaks it (there was nothing to do).
  *

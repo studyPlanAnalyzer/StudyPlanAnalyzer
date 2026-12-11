@@ -1,5 +1,5 @@
 import { leafPriority } from '@/lib/utils/plan-generator';
-import { computeStreaks } from '@/lib/utils/streak';
+import { computeStreaks, dayCompletions, sessionDone } from '@/lib/utils/streak';
 import { isStruggling } from '@/lib/utils/topic-status';
 import {
   addDays,
@@ -240,20 +240,20 @@ function challengeFor(input: ReportInput, week: ReportWeek) {
 }
 
 // ---------------------------------------------------------------------------
-// Daily habits: to-dos dated in the week, and the same habit streak the
-// dashboard shows (computeStreaks over to-do days), as of the week's end.
+// Daily habits: to-dos dated in the week, and the same streak the dashboard
+// shows (to-dos and study sessions together, lib/utils/streak.ts), as of the
+// week's end.
 // ---------------------------------------------------------------------------
 function habitsFor(input: ReportInput, week: ReportWeek, reportDate: string) {
   const inWeek = input.todos.filter((t) => isInWeek(t.todoDate, week));
-  const byDate = new Map<string, { total: number; completed: number }>();
-  for (const t of input.todos) {
-    if (t.todoDate > week.end) continue;
-    const e = byDate.get(t.todoDate) ?? { total: 0, completed: 0 };
-    e.total++;
-    if (t.isCompleted) e.completed++;
-    byDate.set(t.todoDate, e);
-  }
-  const days = Array.from(byDate, ([date, v]) => ({ date, ...v }));
+  const days = dayCompletions(
+    input.todos
+      .filter((t) => t.todoDate <= week.end)
+      .map((t) => ({ date: t.todoDate, done: t.isCompleted })),
+    input.sessions
+      .filter((s) => !s.isFiller && s.scheduledDate <= week.end)
+      .map((s) => ({ date: s.scheduledDate, done: sessionDone(s.status) })),
+  );
   return {
     completed: inWeek.filter((t) => t.isCompleted).length,
     total: inWeek.length,

@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeStreaks } from '@/lib/utils/streak';
+import { computeStreaks, dayCompletions, sessionDone } from '@/lib/utils/streak';
 
 const done = (date: string, total = 1) => ({ date, total, completed: total });
 const open = (date: string) => ({ date, total: 2, completed: 1 });
@@ -44,5 +44,41 @@ describe('to-do streak', () => {
 
   test('no to-dos at all: no streak', () => {
     assert.deepEqual(computeStreaks([], '2026-11-29'), { currentStreak: 0, longestStreak: 0 });
+  });
+});
+
+describe('streak with study sessions', () => {
+  const todo = (date: string, done: boolean) => ({ date, done });
+  const ses = (date: string, done: boolean) => ({ date, done });
+
+  test('a skipped session breaks the streak even when the to-dos are ticked', () => {
+    // Fri: to-dos ticked, no sessions. Sat: to-do ticked, one session skipped.
+    const days = dayCompletions(
+      [todo('2026-11-27', true), todo('2026-11-27', true), todo('2026-11-28', true)],
+      [ses('2026-11-28', true), ses('2026-11-28', true), ses('2026-11-28', false)],
+    );
+    // Saturday itself is still in progress: Friday's streak of 1 stands.
+    assert.equal(computeStreaks(days, '2026-11-28').currentStreak, 1);
+    // On Sunday Saturday is over, and it wasn't complete.
+    assert.deepEqual(computeStreaks(days, '2026-11-29'), { currentStreak: 0, longestStreak: 1 });
+  });
+
+  test('a day with only sessions counts when they are all done', () => {
+    const days = dayCompletions([], [ses('2026-11-28', true), ses('2026-11-29', true)]);
+    assert.equal(computeStreaks(days, '2026-11-30').currentStreak, 2);
+  });
+
+  test('a day with neither to-dos nor sessions is passed over', () => {
+    const days = dayCompletions([todo('2026-11-27', true)], [ses('2026-11-29', true)]);
+    assert.deepEqual(computeStreaks(days, '2026-11-29'), { currentStreak: 2, longestStreak: 2 });
+  });
+
+  test('an unticked to-do breaks it even when every session was done', () => {
+    const days = dayCompletions([todo('2026-11-28', false)], [ses('2026-11-28', true)]);
+    assert.equal(computeStreaks(days, '2026-11-29').currentStreak, 0);
+  });
+
+  test('sessionDone: completed and partly completed count, skipped and planned do not', () => {
+    assert.deepEqual(['completed', 'partly_completed', 'skipped', 'planned'].map(sessionDone), [true, true, false, false]);
   });
 });
