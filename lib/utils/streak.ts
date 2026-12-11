@@ -42,20 +42,22 @@ export function sessionDone(status: string): boolean {
  * - a day with nothing on it is passed over: it neither adds to the streak
  *   nor breaks it (there was nothing to do).
  *
- * currentStreak: the run that reaches the latest day with to-dos, up to today.
- * Today, if it isn't all ticked yet, doesn't break it — the day isn't over —
- * so counting starts from the day before.
+ * The number changes overnight: only days before today count. Today is
+ * still going (more to-dos can be added, sessions are still to come), so
+ * finishing it doesn't add to the streak until tomorrow, and an unfinished
+ * today doesn't break it until tomorrow either.
  *
- * longestStreak: the longest such run anywhere in the history.
+ * currentStreak: the run that reaches the latest day before today with
+ * something on it.
+ *
+ * longestStreak: the longest such run anywhere in the history before today.
  */
 export function computeStreaks(days: DayCompletion[], todayKey: string) {
   const withTasks = days
-    .filter((d) => d.total > 0 && d.date <= todayKey)
+    .filter((d) => d.total > 0 && d.date < todayKey)
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  // Newest first; an unfinished today is still in progress.
   const newestFirst = [...withTasks].reverse();
-  if (newestFirst[0]?.date === todayKey && !isFullyDone(newestFirst[0])) newestFirst.shift();
   let currentStreak = 0;
   for (const day of newestFirst) {
     if (!isFullyDone(day)) break;

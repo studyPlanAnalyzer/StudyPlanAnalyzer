@@ -111,7 +111,7 @@ function studyDayStreak(sessions: SessionRow[], week: ReportWeek) {
     completed: studied.has(d) ? 1 : 0,
   }));
   // "Today" is one past the last planned day, so the week's last planned day
-  // counts as over (computeStreaks forgives an unfinished today).
+  // counts (computeStreaks counts only the days before "today").
   return computeStreaks(days, fake(planned.length)).currentStreak;
 }
 

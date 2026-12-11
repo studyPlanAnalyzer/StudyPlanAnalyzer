@@ -15,7 +15,7 @@ const STREAK_MESSAGES: [number, string][] = [
   [7, '🔥 A full week — this is becoming a habit.'],
   [3, '🔥 Nice, a few days in a row.'],
   [1, 'Good start — keep it going.'],
-  [0, "Finish today's to-dos and study list to start a streak."],
+  [0, "Finish today's to-dos and study list to start a streak tomorrow."],
 ];
 
 function streakMessage(streak: number) {

@@ -7,8 +7,8 @@ const open = (date: string) => ({ date, total: 2, completed: 1 });
 
 describe('to-do streak', () => {
   test('a day with nothing to do neither breaks nor adds to the streak', () => {
-    // Fri done, Sat nothing, Sun done.
-    const s = computeStreaks([done('2026-11-27'), done('2026-11-29')], '2026-11-29');
+    // Fri done, Sat nothing, Sun done; seen on Monday.
+    const s = computeStreaks([done('2026-11-27'), done('2026-11-29')], '2026-11-30');
     assert.deepEqual(s, { currentStreak: 2, longestStreak: 2 });
   });
 
@@ -18,13 +18,22 @@ describe('to-do streak', () => {
   });
 
   test('a day with a to-do left unticked ends the run', () => {
-    const s = computeStreaks([done('2026-11-26'), done('2026-11-27'), open('2026-11-28'), done('2026-11-29')], '2026-11-29');
+    const s = computeStreaks([done('2026-11-26'), done('2026-11-27'), open('2026-11-28'), done('2026-11-29')], '2026-11-30');
     assert.deepEqual(s, { currentStreak: 1, longestStreak: 2 });
   });
 
-  test('an unfinished today does not break the streak yet', () => {
-    const s = computeStreaks([done('2026-11-27'), done('2026-11-28'), open('2026-11-29')], '2026-11-29');
-    assert.deepEqual(s, { currentStreak: 2, longestStreak: 2 });
+  test('today changes nothing until it is over: unfinished does not break, finished does not add', () => {
+    const before = [done('2026-11-27'), done('2026-11-28')];
+    assert.deepEqual(computeStreaks([...before, open('2026-11-29')], '2026-11-29'), { currentStreak: 2, longestStreak: 2 });
+    assert.deepEqual(computeStreaks([...before, done('2026-11-29')], '2026-11-29'), { currentStreak: 2, longestStreak: 2 });
+    // The next morning it counts.
+    assert.deepEqual(computeStreaks([...before, done('2026-11-29')], '2026-11-30'), { currentStreak: 3, longestStreak: 3 });
+    assert.deepEqual(computeStreaks([...before, open('2026-11-29')], '2026-11-30'), { currentStreak: 0, longestStreak: 2 });
+  });
+
+  test('a new child shows 0 on its first day, even with everything done', () => {
+    assert.deepEqual(computeStreaks([done('2026-12-11')], '2026-12-11'), { currentStreak: 0, longestStreak: 0 });
+    assert.deepEqual(computeStreaks([done('2026-12-11')], '2026-12-12'), { currentStreak: 1, longestStreak: 1 });
   });
 
   test('an unfinished yesterday does break it', () => {
@@ -33,7 +42,7 @@ describe('to-do streak', () => {
   });
 
   test('days with no to-dos listed as 0 of 0 are passed over', () => {
-    const s = computeStreaks([done('2026-11-27'), { date: '2026-11-28', total: 0, completed: 0 }, done('2026-11-29')], '2026-11-29');
+    const s = computeStreaks([done('2026-11-27'), { date: '2026-11-28', total: 0, completed: 0 }, done('2026-11-29')], '2026-11-30');
     assert.deepEqual(s, { currentStreak: 2, longestStreak: 2 });
   });
 
@@ -57,7 +66,7 @@ describe('streak with study sessions', () => {
       [todo('2026-11-27', true), todo('2026-11-27', true), todo('2026-11-28', true)],
       [ses('2026-11-28', true), ses('2026-11-28', true), ses('2026-11-28', false)],
     );
-    // Saturday itself is still in progress: Friday's streak of 1 stands.
+    // On Saturday only Friday counts: Saturday isn't over.
     assert.equal(computeStreaks(days, '2026-11-28').currentStreak, 1);
     // On Sunday Saturday is over, and it wasn't complete.
     assert.deepEqual(computeStreaks(days, '2026-11-29'), { currentStreak: 0, longestStreak: 1 });
@@ -70,7 +79,7 @@ describe('streak with study sessions', () => {
 
   test('a day with neither to-dos nor sessions is passed over', () => {
     const days = dayCompletions([todo('2026-11-27', true)], [ses('2026-11-29', true)]);
-    assert.deepEqual(computeStreaks(days, '2026-11-29'), { currentStreak: 2, longestStreak: 2 });
+    assert.deepEqual(computeStreaks(days, '2026-11-30'), { currentStreak: 2, longestStreak: 2 });
   });
 
   test('an unticked to-do breaks it even when every session was done', () => {
