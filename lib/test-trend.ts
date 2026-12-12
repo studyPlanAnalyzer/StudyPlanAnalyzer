@@ -4,6 +4,7 @@ import { addDays, toDateString, appToday } from '@/lib/utils/date-utils';
 import { adjustForTestTrend, MIN_EASE } from '@/lib/utils/spaced-repetition';
 import { blendedPercent } from '@/lib/utils/scoring';
 import type { Executor } from '@/lib/utils/topic-mastery';
+import { queriesOn } from '@/lib/db/queries-on';
 
 /**
  * After topic-scoped test marks are saved, compares each with the blend of that
@@ -28,34 +29,38 @@ export async function applyTestTrends(
   const topicIds = Array.from(new Set(items.flatMap((i) => i.topicIds)));
   if (topicIds.length === 0) return;
 
-  const [rows, states, parents] = await Promise.all([
-    ex
-      .select({
-        topicId: schema.markTopics.topicId,
-        markId: schema.marks.id,
-        obtainedMarks: schema.marks.obtainedMarks,
-        fullMarks: schema.marks.fullMarks,
-        assessmentDate: schema.assessments.assessmentDate,
-        createdAt: schema.marks.createdAt,
-      })
-      .from(schema.markTopics)
-      .innerJoin(schema.marks, eq(schema.marks.id, schema.markTopics.markId))
-      .innerJoin(
-        schema.assessments,
-        eq(schema.assessments.id, schema.marks.assessmentId),
-      )
-      .where(inArray(schema.markTopics.topicId, topicIds)),
-    ex
-      .select()
-      .from(schema.topicSpacedState)
-      .where(inArray(schema.topicSpacedState.topicId, topicIds)),
+  const [rows, states, parents] = await queriesOn(
+    ex,
+    () =>
+      ex
+        .select({
+          topicId: schema.markTopics.topicId,
+          markId: schema.marks.id,
+          obtainedMarks: schema.marks.obtainedMarks,
+          fullMarks: schema.marks.fullMarks,
+          assessmentDate: schema.assessments.assessmentDate,
+          createdAt: schema.marks.createdAt,
+        })
+        .from(schema.markTopics)
+        .innerJoin(schema.marks, eq(schema.marks.id, schema.markTopics.markId))
+        .innerJoin(
+          schema.assessments,
+          eq(schema.assessments.id, schema.marks.assessmentId),
+        )
+        .where(inArray(schema.markTopics.topicId, topicIds)),
+    () =>
+      ex
+        .select()
+        .from(schema.topicSpacedState)
+        .where(inArray(schema.topicSpacedState.topicId, topicIds)),
     // Topics with sub-topics aren't judged themselves (their sub-topics are),
     // so they never take a trend adjustment.
-    ex
-      .select({ id: schema.topics.parentTopicId })
-      .from(schema.topics)
-      .where(inArray(schema.topics.parentTopicId, topicIds)),
-  ]);
+    () =>
+      ex
+        .select({ id: schema.topics.parentTopicId })
+        .from(schema.topics)
+        .where(inArray(schema.topics.parentTopicId, topicIds)),
+  );
   const hasSubTopics = new Set(parents.map((p) => p.id));
 
   const historyOf = new Map<string, typeof rows>();

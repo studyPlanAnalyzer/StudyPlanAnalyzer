@@ -7,6 +7,7 @@ import { sm2Days } from '@/lib/utils/revision-days';
 import type { PlanGeneratorInput } from '@/lib/utils/plan-generator';
 
 import type { Executor } from '@/lib/utils/topic-mastery';
+import { queriesOn } from '@/lib/db/queries-on';
 type Student = Pick<typeof schema.students.$inferSelect, 'id' | 'sundayRevision'>;
 type Exam = Pick<typeof schema.exams.$inferSelect, 'id' | 'examDate'>;
 
@@ -52,10 +53,11 @@ export async function scheduleInputFor(args: {
   ex?: Executor;
 }): Promise<PlanGeneratorInput> {
   const ex = args.ex ?? db;
-  const [subjects, earlier] = await Promise.all([
-    loadSubjectInputs(args.student.id, args.exam.id, ex, { scope: 'plan' }),
-    hasEarlierTopics(args.student.id, args.exam.id, ex),
-  ]);
+  const [subjects, earlier] = await queriesOn(
+    ex,
+    () => loadSubjectInputs(args.student.id, args.exam.id, ex, { scope: 'plan' }),
+    () => hasEarlierTopics(args.student.id, args.exam.id, ex),
+  );
   return {
     examDate: fromDateString(args.exam.examDate),
     scheduleEndDate: scheduleEndFor(args.exam.examDate, args.useBufferWeek),

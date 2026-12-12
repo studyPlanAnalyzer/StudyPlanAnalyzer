@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { db, schema } from '@/lib/db';
 import type { Executor } from '@/lib/utils/topic-mastery';
 import type { EstimatedConfidence } from '@/lib/utils/scoring';
+import { queriesOn } from '@/lib/db/queries-on';
 
 export const estimatedConfidenceSchema = z.enum(['low', 'medium', 'high']);
 
@@ -47,13 +48,15 @@ export async function loadActiveEstimates(
   const estimates = new Map<string, EstimatedConfidence>();
   if (subjectIds.length === 0) return estimates;
 
-  const [rows, withMarks] = await Promise.all([
-    ex
-      .select()
-      .from(schema.subjectEstimatedConfidence)
-      .where(inArray(schema.subjectEstimatedConfidence.subjectId, subjectIds)),
-    subjectIdsWithMarks(subjectIds, ex),
-  ]);
+  const [rows, withMarks] = await queriesOn(
+    ex,
+    () =>
+      ex
+        .select()
+        .from(schema.subjectEstimatedConfidence)
+        .where(inArray(schema.subjectEstimatedConfidence.subjectId, subjectIds)),
+    () => subjectIdsWithMarks(subjectIds, ex),
+  );
 
   const stale: string[] = [];
   for (const row of rows) {

@@ -7,6 +7,7 @@ import { loadLeafConfidence } from '@/lib/leaf-confidence';
 import type { Executor } from '@/lib/utils/topic-mastery';
 import { loadTopicRatingSummary } from '@/lib/topic-struggling';
 import { isEarlierTopic } from '@/lib/utils/revision';
+import { queriesOn } from '@/lib/db/queries-on';
 
 /**
  * Builds the generator's input for a student's active subjects. Topics are
@@ -46,56 +47,60 @@ export async function loadSubjectInputs(
   //    not the subject score), with its test date and exam, in one join
   //  - every topic with its SM-2 state, in one join
   //  - the subjects' estimates, and this exam's date
-  const [markRows, topicRows, estimates, leafConfidence, examRows, againRows] = await Promise.all([
-    ex
-      .select({
-        mark: schema.marks,
-        assessmentDate: schema.assessments.assessmentDate,
-        examId: schema.assessments.examId,
-        examDate: schema.exams.examDate,
-      })
-      .from(schema.marks)
-      .innerJoin(
-        schema.assessments,
-        eq(schema.assessments.id, schema.marks.assessmentId),
-      )
-      .leftJoin(schema.exams, eq(schema.exams.id, schema.assessments.examId))
-      .leftJoin(
-        schema.markTopics,
-        eq(schema.markTopics.markId, schema.marks.id),
-      )
-      .where(
-        and(
-          eq(schema.assessments.studentId, studentId),
-          inArray(schema.marks.subjectId, subjectIds),
-          isNull(schema.markTopics.markId),
+  const [markRows, topicRows, estimates, leafConfidence, examRows, againRows] = await queriesOn(
+    ex,
+    () =>
+      ex
+        .select({
+          mark: schema.marks,
+          assessmentDate: schema.assessments.assessmentDate,
+          examId: schema.assessments.examId,
+          examDate: schema.exams.examDate,
+        })
+        .from(schema.marks)
+        .innerJoin(
+          schema.assessments,
+          eq(schema.assessments.id, schema.marks.assessmentId),
+        )
+        .leftJoin(schema.exams, eq(schema.exams.id, schema.assessments.examId))
+        .leftJoin(
+          schema.markTopics,
+          eq(schema.markTopics.markId, schema.marks.id),
+        )
+        .where(
+          and(
+            eq(schema.assessments.studentId, studentId),
+            inArray(schema.marks.subjectId, subjectIds),
+            isNull(schema.markTopics.markId),
+          ),
         ),
-      ),
-    ex
-      .select({
-        topic: schema.topics,
-        state: schema.topicSpacedState,
-      })
-      .from(schema.topics)
-      .leftJoin(
-        schema.topicSpacedState,
-        eq(schema.topicSpacedState.topicId, schema.topics.id),
-      )
-      .where(inArray(schema.topics.subjectId, subjectIds)),
-    loadActiveEstimates(subjectIds, ex),
-    loadLeafConfidence(studentId, ex),
-    ex
-      .select({ examDate: schema.exams.examDate })
-      .from(schema.exams)
-      .where(eq(schema.exams.id, examId))
-      .limit(1),
-    opts.scope === 'plan'
+    () =>
+      ex
+        .select({
+          topic: schema.topics,
+          state: schema.topicSpacedState,
+        })
+        .from(schema.topics)
+        .leftJoin(
+          schema.topicSpacedState,
+          eq(schema.topicSpacedState.topicId, schema.topics.id),
+        )
+        .where(inArray(schema.topics.subjectId, subjectIds)),
+    () => loadActiveEstimates(subjectIds, ex),
+    () => loadLeafConfidence(studentId, ex),
+    () =>
+      ex
+        .select({ examDate: schema.exams.examDate })
+        .from(schema.exams)
+        .where(eq(schema.exams.id, examId))
+        .limit(1),
+    () => opts.scope === 'plan'
       ? ex
           .select({ topicId: schema.topicRevisions.topicId })
           .from(schema.topicRevisions)
           .where(and(eq(schema.topicRevisions.examId, examId), eq(schema.topicRevisions.rating, 1)))
       : Promise.resolve([] as { topicId: string }[]),
-  ]);
+  );
 
   const examDate = examRows[0]?.examDate ?? null;
   /** A subject's marks for this plan: this cycle's, or the latest earlier exam's until those are in. */
