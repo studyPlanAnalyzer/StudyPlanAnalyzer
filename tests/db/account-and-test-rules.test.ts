@@ -178,6 +178,14 @@ describe('account and test rules', { skip: SKIP_DB }, () => {
     assert.equal(seen.request.status, 'declined');
     assert.equal(seen.request.adminNote, 'Please ask from your own account.');
 
+    // Postgres runs a deleted row's foreign-key actions in the order of their
+    // internal ids, which differs between databases. Recreate the children's
+    // link to the parent so it runs after the payments' one, as it does on
+    // the preview database: deleting the account then failed with
+    // payments_student_id_students_id_fk.
+    await db.execute(sql`ALTER TABLE students DROP CONSTRAINT students_parent_id_users_id_fk`);
+    await db.execute(sql`ALTER TABLE students ADD CONSTRAINT students_parent_id_users_id_fk FOREIGN KEY (parent_id) REFERENCES users(id) ON DELETE cascade`);
+
     // Carried out: the account and children go; payments stay without names.
     await db.insert(schema.payments).values({
       userId: ids.parent, studentId: ids.child, plan: 'monthly', months: 1, amountRs: 250,

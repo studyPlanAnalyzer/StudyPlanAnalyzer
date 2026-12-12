@@ -1,54 +1,74 @@
 import type { DayCompletion } from '@/lib/types/todo';
 
-function isFullyDone(day: DayCompletion | undefined): boolean {
-  return !!day && day.total > 0 && day.completed === day.total;
+function isFullyDone(day: DayCompletion): boolean {
+  return day.completed === day.total;
 }
 
-function prevDateKey(dateKey: string): string {
-  const d = new Date(`${dateKey}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
+/** Something on a day's list: a to-do, or a study session on Today. */
+export interface DayItem {
+  date: string;
+  done: boolean;
 }
 
 /**
- * currentStreak: consecutive fully-completed days counting back from today.
- * If today isn't fully done yet (or has no tasks at all), that doesn't break
- * the streak — the day isn't over — so counting starts from yesterday instead.
+ * A day's to-dos and study sessions together, as one total per day, so a day
+ * is complete only when every to-do is ticked AND every session is done.
+ * Sessions: the required ones on Today (not optional ones), done meaning
+ * completed or partly completed; a skipped or missed one isn't done.
+ */
+export function dayCompletions(todos: DayItem[], sessions: DayItem[]): DayCompletion[] {
+  const byDate = new Map<string, DayCompletion>();
+  for (const item of [...todos, ...sessions]) {
+    const day = byDate.get(item.date) ?? { date: item.date, total: 0, completed: 0 };
+    day.total += 1;
+    if (item.done) day.completed += 1;
+    byDate.set(item.date, day);
+  }
+  return Array.from(byDate.values());
+}
+
+/** Whether a study session counts as done for the streak. */
+export function sessionDone(status: string): boolean {
+  return status === 'completed' || status === 'partly_completed';
+}
+
+/**
+ * The streak, over days built by dayCompletions. Only days with something
+ * on them count:
  *
- * longestStreak: the longest run of consecutive fully-completed calendar days
- * anywhere in the history. A day with no todos at all (a gap) breaks a run,
- * same as an incomplete day does.
+ * - a day with every to-do ticked and every session done adds 1;
+ * - a day with a to-do left unticked, or a session skipped or missed, ends
+ *   the run;
+ * - a day with nothing on it is passed over: it neither adds to the streak
+ *   nor breaks it (there was nothing to do).
+ *
+ * The number changes overnight: only days before today count. Today is
+ * still going (more to-dos can be added, sessions are still to come), so
+ * finishing it doesn't add to the streak until tomorrow, and an unfinished
+ * today doesn't break it until tomorrow either.
+ *
+ * currentStreak: the run that reaches the latest day before today with
+ * something on it.
+ *
+ * longestStreak: the longest such run anywhere in the history before today.
  */
 export function computeStreaks(days: DayCompletion[], todayKey: string) {
-  const byDate = new Map(days.map((d) => [d.date, d]));
+  const withTasks = days
+    .filter((d) => d.total > 0 && d.date < todayKey)
+    .sort((a, b) => a.date.localeCompare(b.date));
 
-  let cursor = todayKey;
-  if (!isFullyDone(byDate.get(cursor))) {
-    cursor = prevDateKey(cursor);
-  }
+  const newestFirst = [...withTasks].reverse();
   let currentStreak = 0;
-  while (isFullyDone(byDate.get(cursor))) {
+  for (const day of newestFirst) {
+    if (!isFullyDone(day)) break;
     currentStreak++;
-    cursor = prevDateKey(cursor);
   }
 
-  const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
   let longestStreak = 0;
   let running = 0;
-  let prevDate: string | null = null;
-
-  for (const day of sorted) {
-    const done = isFullyDone(day);
-    const consecutive = prevDate !== null && prevDateKey(day.date) === prevDate;
-    if (done && consecutive) {
-      running += 1;
-    } else if (done) {
-      running = 1;
-    } else {
-      running = 0;
-    }
+  for (const day of withTasks) {
+    running = isFullyDone(day) ? running + 1 : 0;
     longestStreak = Math.max(longestStreak, running);
-    prevDate = day.date;
   }
 
   return { currentStreak, longestStreak };

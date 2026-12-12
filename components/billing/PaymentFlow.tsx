@@ -213,19 +213,19 @@ export function PaymentFlow({
           <div
             className={clsx(
               'mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-[28px] text-4xl',
-              doneKind === 'school' ? 'bg-[#a4e5c7]' : 'bg-[#F7CC46]',
+              'bg-[#F7CC46]',
             )}
           >
-            {doneKind === 'school' ? '✅' : '⏳'}
+            ⏳
           </div>
 
           <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-            {doneKind === 'school' ? 'You are all set.' : 'Payment received.'}
+            {doneKind === 'school' ? 'Code received.' : 'Payment received.'}
           </h2>
 
           <p className="mx-auto mt-4 max-w-lg text-sm leading-6 text-[#65615D] sm:text-base">
             {doneKind === 'school'
-              ? `${info.childName} is covered through ${schoolResult ?? 'your school'}. You can start using the app now.`
+              ? `We'll check with ${schoolResult ?? 'your school'} that ${info.childName}'s fee was paid, usually within 24 hours. ${info.childName} can use the app the whole time we're checking. Only if the school can't confirm it will we ask you to pay.`
               : `We'll check your payment, usually within 24 hours. ${info.childName} can use the app the whole time we're checking, and there's nothing more to pay. Only if we can't find the payment will we ask you to pay again.`}
           </p>
 
@@ -533,7 +533,7 @@ export function PaymentFlow({
                   disabled={busy || !code.trim()}
                   className={primaryBtn}
                 >
-                  {busy ? 'Checking…' : 'Verify code'}
+                  {busy ? 'Sending…' : 'Submit code'}
                 </button>
               </div>
             </div>

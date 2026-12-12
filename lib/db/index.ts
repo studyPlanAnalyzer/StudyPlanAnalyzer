@@ -24,6 +24,15 @@ const sslMode = process.env.DB_SSL_MODE ?? 'verify';
 
 const ssl = sslMode === 'disable' ? false : { rejectUnauthorized: true };
 
+// The `ssl` option above decides how the connection is secured, so an
+// `sslmode` in the URL (Neon's strings carry `sslmode=require`) is taken
+// out: pg warns about it on every cold start, since pg 9 will read
+// `require` as libpq does (encrypt without checking the certificate).
+// Everything else in the URL, channel_binding included, is kept.
+function withoutSslMode(url: string) {
+  return url.replace(/([?&])sslmode=[^&]*(&|$)/, (_, before, after) => (after ? before : '')).replace(/\?$/, '');
+}
+
 // Reuse a single Pool across warm serverless invocations and across Next's
 // dev-mode hot reloads. Without this cache, `next dev` would spin up a new
 // pool (and new TCP connections) on every file save, and a fresh module
@@ -38,7 +47,7 @@ declare global {
 const pool =
   global.__pgPool ??
   new Pool({
-    connectionString: process.env.DATABASE_URL,
+    connectionString: withoutSslMode(process.env.DATABASE_URL),
     ssl,
     // Keep this modest — Neon's pooled endpoint is already fanning these
     // out over PgBouncer; a large local pool just pushes load downstream

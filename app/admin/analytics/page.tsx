@@ -12,6 +12,7 @@ interface DayStat {
   gradeGroup: GradeGroup;
   attemptsCount: number;
   averageScore: number;
+  totalQuestions: number;
 }
 
 interface AnalyticsResponse {
@@ -64,7 +65,7 @@ export default function AdminAnalyticsPage() {
                       <Badge tone="neutral">{GRADE_GROUP_LABELS[d.gradeGroup]}</Badge>
                     </td>
                     <td className="py-2 pr-4">{d.attemptsCount}</td>
-                    <td className="py-2 pr-4">{d.averageScore.toFixed(1)} / 3</td>
+                    <td className="py-2 pr-4">{d.averageScore.toFixed(1)} / {d.totalQuestions}</td>
                   </tr>
                 ))}
               </tbody>

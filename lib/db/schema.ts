@@ -150,7 +150,8 @@ export const schools = pgTable('schools', {
 });
 
 // ---------------------------------------------------------------------------
-// payments (a parent paying us directly by QR; an admin checks each one)
+// payments (a parent paying us directly by QR, or with a school's reference
+// code; an admin checks each one)
 // ---------------------------------------------------------------------------
 export const payments = pgTable(
   'payments',
@@ -165,8 +166,15 @@ export const payments = pgTable(
     studentId: uuid('student_id').references(() => students.id, {
       onDelete: 'set null',
     }),
-    plan: text('plan').notNull(), // 'monthly' | 'term'
-    months: integer('months').notNull(), // 1 or 3
+    // A school-code payment: the school whose paid time the child gets once
+    // an admin verifies it. Null for a payment made directly.
+    schoolId: uuid('school_id').references(() => schools.id, {
+      onDelete: 'set null',
+    }),
+    // 'monthly' | 'term' | 'school' (paid to the school: Rs 0 here, no
+    // transaction id, covered until the school's paid-until date)
+    plan: text('plan').notNull(),
+    months: integer('months').notNull(), // 1 or 3; 0 for 'school'
     amountRs: integer('amount_rs').notNull(),
     // The code the parent puts in the payment remark, so we can find it in
     // our statement. Random, and includes the child's name.
@@ -193,6 +201,7 @@ export const payments = pgTable(
   (t) => ({
     userIdIdx: index('payments_user_id_idx').on(t.userId),
     studentIdIdx: index('payments_student_id_idx').on(t.studentId),
+    schoolIdIdx: index('payments_school_id_idx').on(t.schoolId),
     statusIdx: index('payments_status_idx').on(t.status),
   }),
 );
@@ -754,7 +763,7 @@ export const dailyQuizzesRelations = relations(dailyQuizzes, ({ many }) => ({
   quizAttempts: many(quizAttempts),
 }));
 
-// daily_quiz_questions (which 3 questions make up a given daily quiz, in order)
+// daily_quiz_questions (which questions make up a given daily quiz, in order: one per category)
 export const dailyQuizQuestions = pgTable(
   'daily_quiz_questions',
   {
@@ -765,7 +774,7 @@ export const dailyQuizQuestions = pgTable(
     questionId: uuid('question_id')
       .notNull()
       .references(() => questions.id, { onDelete: 'restrict' }),
-    order: integer('order').notNull(), // 0 = IQ & Logic, 1 = Science, 2 = General Knowledge
+    order: integer('order').notNull(), // position in CATEGORY_ORDER: 0 = IQ & Logic … 4 = Mathematics
   },
   (t) => ({
     dailyQuizIdIdx: index('daily_quiz_questions_daily_quiz_id_idx').on(

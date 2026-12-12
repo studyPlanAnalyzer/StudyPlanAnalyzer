@@ -14,7 +14,7 @@ export const CATEGORY_LABELS: Record<QuestionCategory, string> = {
   SCIENCE: 'Science',
   GENERAL_KNOWLEDGE: 'General Knowledge',
   TECH_AI: 'Technology and AI',
-  MATHEMATICS: 'MATHEMATICS',
+  MATHEMATICS: 'Mathematics',
 };
 
 /** Fixed order every daily quiz follows: one question per category. */

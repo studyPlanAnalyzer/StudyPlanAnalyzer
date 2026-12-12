@@ -58,8 +58,9 @@ export default function DailyQuizPreparePage(
         Prepare quiz for {params.date}
       </h1>
       <p className="mb-6 text-sm text-[#65615D]">
-        One 3-question quiz publishes per grade group: 1 IQ &amp; Logic, 1
-        Science, 1 General Knowledge.
+        One {CATEGORY_ORDER.length}-question quiz publishes per grade group,
+        one question from each category:{' '}
+        {CATEGORY_ORDER.map((c) => CATEGORY_LABELS[c]).join(', ')}.
       </p>
 
       {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
