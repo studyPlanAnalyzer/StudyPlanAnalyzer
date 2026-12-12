@@ -4,11 +4,12 @@ import { cardClass } from '@/components/ui/Card';
 import { PageMain, PageShell } from '@/components/ui/PageShell';
 import { PageTitle } from '@/components/ui/PageTitle';
 
-// Fill these two in before you publish.
+// Not yet a registered company: change OPERATOR to the company's legal name
+// once it is registered.
 const OPERATOR = 'StudyPlan Analyzer';
 const CONTACT_EMAIL = 'studyplananalyzer@gmail.com';
 const APP_NAME = 'StudyPlan Analyzer';
-const LAST_UPDATED = '3 November 2026';
+const LAST_UPDATED = '12 December 2026';
 
 export const metadata: Metadata = {
   title: `Privacy Policy – ${APP_NAME}`,
@@ -19,7 +20,7 @@ export default function PrivacyPage() {
   return (
     <PageShell className="pb-10">
       <AppHeader width="narrow" brandHref="/">
-        <BackLink href="/login" label="Back to sign in" />
+        <BackLink href="/" label="Back to home" />
       </AppHeader>
 
       <PageMain width="narrow">
@@ -47,23 +48,35 @@ export default function PrivacyPage() {
       </p>
       <h3 className="mt-4 font-semibold">What you enter about your child</h3>
       <ul className="mt-1 list-disc space-y-1 pl-6">
-        <li>Your child&rsquo;s name, class or grade, and school name.</li>
         <li>
-          The days your child studies and how many minutes they can study on
-          school days and on holidays.
+          Your child&rsquo;s name, class or grade, and school name. By adding a
+          child, you confirm that you are their parent or guardian.
         </li>
         <li>
-          Subjects and topics, how important each subject is, how hard each
-          topic is, and how confident you think your child is in a subject.
+          Plan settings: whether Sunday is a revision day, and whether the plan
+          ends a week before the exam.
         </li>
-        <li>Exam names and dates.</li>
+        <li>
+          Subjects, topics and sub-topics, how important each subject is, how
+          hard each topic is, and which exam each topic was taught for.
+        </li>
+        <li>
+          For topics from earlier exams: which exam they were studied for and
+          how confident your child is in each one (Low confidence, Confident or
+          Highly confident).
+        </li>
+        <li>
+          Exam names and dates, and whether an exam&rsquo;s results are not
+          out yet.
+        </li>
         <li>
           Tests: their names and dates, the marks, and how confident your child
           felt.
         </li>
         <li>
           The study plan and what happens with it: which sessions were done or
-          skipped, and how each one felt (Again, Hard, Good or Easy).
+          skipped, and how each one felt (Again, Hard, Good or Easy), including
+          when your child revises earlier topics on revision days.
         </li>
         <li>Daily challenge answers and scores.</li>
         <li>The daily to-dos you type in.</li>
@@ -86,7 +99,13 @@ export default function PrivacyPage() {
       </p>
       <p className="mt-2">
         If your child&rsquo;s school pays for the app and gives you a school
-        code, using the code links your child to that school in the app. Schools
+        code, entering the code creates a payment record for us to check. It
+        holds the school, the date, and your name, your child&rsquo;s name and
+        the school&rsquo;s name, taken from your account and the school&rsquo;s
+        details rather than typed in, with no amount and no transaction ID. To
+        check it, we contact the school and give them your child&rsquo;s name
+        so they can confirm the fee was paid; we tell them nothing else. Once
+        it is confirmed, your child is linked to the school in the app. Schools
         do not have accounts in the app and cannot see your child&rsquo;s
         information.
       </p>
@@ -98,6 +117,11 @@ export default function PrivacyPage() {
         database. Our database does not store your IP address, device or browser
         details. Our hosting provider may keep standard server logs, such as IP
         address and request time, for security and troubleshooting.
+      </p>
+      <h3 className="mt-4 font-semibold">When you write to us</h3>
+      <p className="mt-1">
+        If you email us, we keep your email and our reply only to help you and
+        to follow up on your question.
       </p>
 
       <h2 className="mt-8 text-xl font-extrabold tracking-tight">2. How we use it</h2>
@@ -156,6 +180,14 @@ export default function PrivacyPage() {
         them. If you block them, you will not be able to stay signed in.
       </p>
       <p className="mt-2">
+        If you tap &ldquo;Not now&rdquo; on the prompt to install the app, your
+        browser remembers that on your device (in its local storage, not a
+        cookie) so the prompt stays away; nothing is sent to us. The installed
+        app keeps a copy of a few public files, such as the offline page, so it
+        opens without a connection. That copy never includes your or your
+        child&rsquo;s information.
+      </p>
+      <p className="mt-2">
         When you use the &ldquo;Continue with Google&rdquo; button, Google may
         use its own cookies; Google&rsquo;s privacy policy covers those.
       </p>
@@ -191,8 +223,8 @@ export default function PrivacyPage() {
         Everything linked to your account is deleted: your profile, all your
         children and their study information, and all sign-in records. Payment
         records are kept for our accounts with your name, your children&rsquo;s
-        names and the school name removed (the amount, dates and transaction ID
-        remain). We keep the reason you gave and the dates of the request, but
+        names and the school removed (the plan, amount, dates and transaction
+        ID remain). We keep the reason you gave and the dates of the request, but
         not your email.
       </p>
       <p className="mt-2">

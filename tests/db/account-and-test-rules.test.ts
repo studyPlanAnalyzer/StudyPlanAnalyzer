@@ -192,6 +192,14 @@ describe('account and test rules', { skip: SKIP_DB }, () => {
       remarkCode: 'SP-ARJUN-K7Q2M9', transactionId: 'FT777', parentName: 'Ramesh',
       childName: 'Arjun', schoolName: 'Bal Vikas', status: 'verified',
     });
+    // A school-code payment, too: its link to the school goes as well.
+    const [school] = await db.insert(schema.schools)
+      .values({ name: 'Bal Vikas', referenceCode: 'BALVIKAS1' }).returning();
+    await db.insert(schema.payments).values({
+      userId: ids.parent, studentId: ids.child, schoolId: school.id, plan: 'school', months: 0,
+      amountRs: 0, remarkCode: 'SP-ARJUN-Q8W3E1', parentName: 'Ramesh', childName: 'Arjun',
+      schoolName: 'Bal Vikas', status: 'pending',
+    });
     assert.equal((await ask('We are moving abroad.')).status, 201);
     const [ramesh] = await pendingFor();
     assert.equal(ramesh.email, 'ramesh@gmail.com');
@@ -202,7 +210,7 @@ describe('account and test rules', { skip: SKIP_DB }, () => {
     assert.equal((await db.select().from(schema.users).where(sql`id = ${ids.parent}`)).length, 0);
     assert.equal((await db.select().from(schema.students)).length, 0);
     assert.equal((await db.select().from(schema.marks)).length, 0);
-    const [p] = await db.select().from(schema.payments);
+    const [p] = await db.select().from(schema.payments).where(sql`transaction_id = 'FT777'`);
     assert.equal(p.userId, null);
     assert.equal(p.studentId, null);
     assert.equal(p.parentName, null);
@@ -211,6 +219,11 @@ describe('account and test rules', { skip: SKIP_DB }, () => {
     assert.equal(p.transactionId, 'FT777');
     assert.equal(p.amountRs, 250);
     assert.match(p.remarkCode, /^SP-DELETED-/);
+    const [viaSchool] = await db.select().from(schema.payments).where(sql`plan = 'school'`);
+    assert.equal(viaSchool.schoolId, null);
+    assert.equal(viaSchool.schoolName, null);
+    assert.equal(viaSchool.userId, null);
+    assert.match(viaSchool.remarkCode, /^SP-DELETED-/);
     const [done] = await db.select().from(schema.deletionRequests).where(sql`id = ${ramesh.id}`);
     assert.equal(done.status, 'completed');
     assert.equal(done.email, null);
