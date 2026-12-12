@@ -6,7 +6,7 @@ import { getAuthUserId, unauthorizedResponse } from '@/lib/auth/middleware';
 import { withErrorHandling } from '@/lib/api/handler';
 import { isBillingEnabled } from '@/lib/billing/config';
 import { billingStateOf, isDue } from '@/lib/billing/state';
-import { canonicalSchoolCode } from '@/lib/billing/codes';
+import { canonicalSchoolCode, makeRemarkCode } from '@/lib/billing/codes';
 import { rateLimit } from '@/lib/rate-limit';
 
 const bodySchema = z.object({
@@ -16,8 +16,10 @@ const bodySchema = z.object({
 
 /**
  * The fee was paid to the school: the parent pastes the reference code the
- * school gave them. A valid code from a school whose payment is active covers
- * the child until the school's paid-until date, at once, with no checking.
+ * school gave them. Like a payment made directly, it waits for an admin to
+ * check it (with the school), and the child can be used meanwhile. Verified,
+ * the child is covered until the school's paid-until date; rejected, it goes
+ * back to how it was (app/api/admin/payments/[id]/verify and reject).
  */
 export const POST = withErrorHandling(async (req: NextRequest) => {
   const userId = await getAuthUserId(req);
@@ -41,7 +43,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
   const { studentId } = parsed.data;
 
   const canonical = canonicalSchoolCode(parsed.data.code);
-  const [children, schools] = await Promise.all([
+  const [children, schools, [parent]] = await Promise.all([
     db
       .select({
         id: schema.students.id,
@@ -58,6 +60,11 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           .where(eq(schema.schools.referenceCode, canonical))
           .limit(1)
       : Promise.resolve([]),
+    db
+      .select({ name: schema.users.name })
+      .from(schema.users)
+      .where(eq(schema.users.id, userId))
+      .limit(1),
   ]);
   const child = children.find((c) => c.id === studentId);
   if (!child)
@@ -93,6 +100,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
     );
 
   await db.transaction(async (tx) => {
+    // Anything else of this child's that was waiting is replaced.
     await tx
       .update(schema.payments)
       .set({ status: 'superseded' })
@@ -102,20 +110,29 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           inArray(schema.payments.status, ['awaiting', 'pending']),
         ),
       );
+    const now = new Date();
+    await tx.insert(schema.payments).values({
+      userId,
+      studentId,
+      schoolId: school.id,
+      plan: 'school',
+      months: 0,
+      amountRs: 0,
+      remarkCode: makeRemarkCode(child.name),
+      parentName: parent?.name ?? null,
+      childName: child.name,
+      schoolName: school.name,
+      status: 'pending',
+      previousPaidUntil: child.paidUntil,
+      submittedAt: now,
+    });
+    // The paid-until date is left as it was: 'pending' alone keeps the child
+    // usable until an admin verifies or rejects it.
     await tx
       .update(schema.students)
-      .set({
-        schoolId: school.id,
-        paidUntil: school.paidUntil,
-        paymentStatus: 'school',
-        updatedAt: new Date(),
-      })
+      .set({ paymentStatus: 'pending', updatedAt: now })
       .where(eq(schema.students.id, studentId));
   });
 
-  return NextResponse.json({
-    status: 'school',
-    schoolName: school.name,
-    paidUntil: school.paidUntil.toISOString(),
-  });
+  return NextResponse.json({ status: 'pending', schoolName: school.name });
 });

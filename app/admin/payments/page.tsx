@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { api, getErrorMessage } from '@/lib/api-client';
-import { formatInstantDateTime } from '@/lib/utils/date-utils';
+import { formatInstantDateTime, formatInstantDay } from '@/lib/utils/date-utils';
 import { Badge } from '@/components/ui/Badge';
 import {
   PENDING_OVERDUE_HOURS,
@@ -29,9 +29,65 @@ function WaitingBadge({ submittedAt }: { submittedAt: string }) {
   return <Badge>Waiting {waited}</Badge>;
 }
 
+type StatusFilter = 'pending' | 'verified' | 'rejected' | 'all';
+type MethodFilter = 'all' | 'direct' | 'school';
+type MonthsFilter = 'all' | '1' | '3';
+
+const STATUS_OPTIONS: [StatusFilter, string][] = [
+  ['pending', 'Waiting'],
+  ['verified', 'Verified'],
+  ['rejected', 'Rejected'],
+  ['all', 'All'],
+];
+const METHOD_OPTIONS: [MethodFilter, string][] = [
+  ['all', 'Any way'],
+  ['direct', 'Paid directly'],
+  ['school', 'School code'],
+];
+const MONTHS_OPTIONS: [MonthsFilter, string][] = [
+  ['all', 'Any plan'],
+  ['1', '1 month'],
+  ['3', '3 months'],
+];
+
+function FilterRow<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  disabled = false,
+}: {
+  label: string;
+  options: [T, string][];
+  value: T;
+  onChange: (v: T) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={label}>
+      <span className="w-16 text-xs font-bold uppercase tracking-wide text-[#8A8580]">{label}</span>
+      {options.map(([v, text]) => (
+        <Button
+          key={v}
+          size="sm"
+          variant={value === v ? 'primary' : 'secondary'}
+          aria-pressed={value === v}
+          disabled={disabled}
+          onClick={() => onChange(v)}
+        >
+          {text}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 interface PaymentRow {
   id: string;
   status: string;
+  method: 'direct' | 'school';
+  schoolPaidUntil: string | null;
+  childDeleted: boolean;
   plan: string;
   months: number;
   amountRs: number;
@@ -46,16 +102,20 @@ interface PaymentRow {
 
 export default function AdminPaymentsPage() {
   const [rows, setRows] = useState<PaymentRow[] | null>(null);
-  const [filter, setFilter] = useState<'pending' | 'all'>('pending');
+  const [status, setStatus] = useState<StatusFilter>('pending');
+  const [method, setMethod] = useState<MethodFilter>('all');
+  const [months, setMonths] = useState<MonthsFilter>('all');
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(() => {
     api
-      .get<{ payments: PaymentRow[] }>(`/api/admin/payments?status=${filter}`)
+      .get<{ payments: PaymentRow[] }>(
+        `/api/admin/payments?status=${status}&method=${method}&months=${method === 'school' ? 'all' : months}`,
+      )
       .then((d) => setRows(d.payments))
       .catch((e) => setError(getErrorMessage(e, "Couldn't load payments.")));
-  }, [filter]);
+  }, [status, method, months]);
 
   useEffect(() => {
     setRows(null);
@@ -86,25 +146,20 @@ export default function AdminPaymentsPage() {
     <div className="mx-auto max-w-5xl px-6 py-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-extrabold tracking-tight text-black">Payments</h1>
-        <div className="flex flex-wrap gap-2">
-          <ButtonLink href="/admin/schools" size="sm" variant="secondary">
-            Schools
-          </ButtonLink>
-          <Button
-            size="sm"
-            variant={filter === 'pending' ? 'primary' : 'secondary'}
-            onClick={() => setFilter('pending')}
-          >
-            Waiting
-          </Button>
-          <Button
-            size="sm"
-            variant={filter === 'all' ? 'primary' : 'secondary'}
-            onClick={() => setFilter('all')}
-          >
-            All
-          </Button>
-        </div>
+        <ButtonLink href="/admin/schools" size="sm" variant="secondary">
+          Schools
+        </ButtonLink>
+      </div>
+      <div className="mb-6 flex flex-col gap-2">
+        <FilterRow label="Status" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
+        <FilterRow label="Paid" options={METHOD_OPTIONS} value={method} onChange={setMethod} />
+        <FilterRow
+          label="Plan"
+          options={MONTHS_OPTIONS}
+          value={method === 'school' ? 'all' : months}
+          onChange={setMonths}
+          disabled={method === 'school'}
+        />
       </div>
       {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
       {rows === null && <p className="text-sm text-[#65615D]">Loading…</p>}
@@ -116,14 +171,32 @@ export default function AdminPaymentsPage() {
           <Card key={p.id}>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="text-sm text-black/80">
-                <p className="font-semibold text-black">
-                  Rs {p.amountRs} · {p.months} month{p.months > 1 ? 's' : ''} ·{' '}
-                  <span className="uppercase text-[#65615D]">{p.status}</span>
-                </p>
-                <p>
-                  Transaction ID:{' '}
-                  <b className="font-mono">{p.transactionId ?? '—'}</b>
-                </p>
+                {p.method === 'school' ? (
+                  <>
+                    <p className="font-semibold text-black">
+                      School code · {p.schoolName ?? 'school'} ·{' '}
+                      <span className="uppercase text-[#65615D]">{p.status}</span>
+                    </p>
+                    <p>
+                      Paid to the school. Check with {p.schoolName ?? 'the school'} that this child
+                      has paid.{' '}
+                      {p.schoolPaidUntil
+                        ? `Covers until ${formatInstantDay(p.schoolPaidUntil, { day: 'numeric', month: 'short', year: 'numeric' })} (the school's paid time).`
+                        : 'The school has no paid time yet.'}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-semibold text-black">
+                      Rs {p.amountRs} · {p.months} month{p.months > 1 ? 's' : ''} ·{' '}
+                      <span className="uppercase text-[#65615D]">{p.status}</span>
+                    </p>
+                    <p>
+                      Transaction ID:{' '}
+                      <b className="font-mono">{p.transactionId ?? '—'}</b>
+                    </p>
+                  </>
+                )}
                 <p>
                   Remark code: <span className="font-mono">{p.remarkCode}</span>
                 </p>
@@ -136,9 +209,14 @@ export default function AdminPaymentsPage() {
                     Submitted {formatInstantDateTime(p.submittedAt)}
                   </p>
                 )}
-                {p.status === 'pending' && p.submittedAt && (
-                  <div className="mt-2">
-                    <WaitingBadge submittedAt={p.submittedAt} />
+                {(p.childDeleted || (p.status === 'pending' && p.submittedAt)) && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {p.status === 'pending' && p.submittedAt && (
+                      <WaitingBadge submittedAt={p.submittedAt} />
+                    )}
+                    {p.childDeleted && (
+                      <Badge tone="neutral">Child deleted · verifying only records the payment</Badge>
+                    )}
                   </div>
                 )}
               </div>
