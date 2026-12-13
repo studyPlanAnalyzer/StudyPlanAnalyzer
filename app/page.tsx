@@ -270,7 +270,7 @@ function GoogleButton({ label = 'Continue with Google' }: { label?: string }) {
 // "Sign in" on /login sends them straight on if still signed in.
 export default function LandingPage() {
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#FAF9F6] text-black">
+    <div className="min-h-screen overflow-x-clip bg-[#FAF9F6] text-black">
       <LandingStyles />
 
       <SiteHeader />

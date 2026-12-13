@@ -27,7 +27,7 @@ const link = `font-semibold text-black underline underline-offset-4 ${focusRing}
 
 export default function RefundPage() {
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden bg-[#FAF9F6] text-black">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-[#FAF9F6] text-black">
       <SiteHeader />
 
       <main className="mx-auto w-full max-w-[760px] flex-1 px-5 pb-20 pt-12 sm:px-7 sm:pt-16">
