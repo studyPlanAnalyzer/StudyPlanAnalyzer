@@ -334,6 +334,20 @@ export function PaymentFlow({
                 ))}
               </div>
 
+              <p className="mt-3 text-sm leading-6 text-[#65615D]">
+                Full refund within 7 days of your child&apos;s first payment. Nothing
+                renews by itself.{' '}
+                <a
+                  href="/refund"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-black underline underline-offset-4"
+                >
+                  Refund Policy
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </p>
+
               {!started && (
                 <>
                   {errorBox}

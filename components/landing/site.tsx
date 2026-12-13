@@ -28,11 +28,11 @@ function ArrowIcon() {
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-30 border-b border-black/5 bg-[#FAF9F6]/90 backdrop-blur">
-      <div className={`${container} flex items-center justify-between gap-4 py-3`}>
-        <Link href="/" className={`flex min-w-0 items-center gap-3 rounded-full ${focusRing}`}>
-          <AppLogo className="h-11 w-11 sm:h-12 sm:w-12" />
-          <span className="sr-only text-xl font-bold tracking-tight sm:not-sr-only">
+    <header className="sticky top-0 z-30 border-b border-black/10 bg-white/95 shadow-[0_2px_14px_rgba(0,0,0,0.06)] backdrop-blur">
+      <div className={`${container} flex items-center justify-between gap-3 py-2.5 sm:py-3`}>
+        <Link href="/" className={`flex min-w-0 items-center gap-2 rounded-full sm:gap-3 ${focusRing}`}>
+          <AppLogo className="h-9 w-9 shrink-0 sm:h-11 sm:w-11" />
+          <span className="truncate text-base font-bold tracking-tight sm:text-xl">
             StudyPlan Analyzer
           </span>
         </Link>
@@ -53,7 +53,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/login"
-            className={`flex h-11 items-center justify-center rounded-full bg-black px-5 text-base font-semibold text-white transition hover:bg-black/80 active:scale-95 ${focusRing}`}
+            className={`flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-black px-4 text-[15px] font-semibold text-white transition hover:bg-black/80 active:scale-95 sm:h-11 sm:px-5 sm:text-base ${focusRing}`}
           >
             Get started
           </Link>
@@ -101,6 +101,7 @@ export function SiteFooter() {
           </FooterColumn>
           <FooterColumn title="Legal">
             <FooterLink href="/privacy">Privacy Policy</FooterLink>
+            <FooterLink href="/refund">Refund Policy</FooterLink>
             <FooterLink href={SM2_SOURCE} external>
               SM-2 source
             </FooterLink>

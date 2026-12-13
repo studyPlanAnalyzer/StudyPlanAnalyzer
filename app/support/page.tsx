@@ -34,6 +34,21 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
     a: `Your child keeps full use of the app for ${GRACE_DAYS} more days, and the card shows when it will lock. Pay from your child’s card any time to carry on. Nothing is deleted while the app is locked.`,
   },
   {
+    q: 'How do I get a refund?',
+    a: (
+      <>
+        Email us with your child’s name, the transaction ID and why you’re asking. Within 7 days
+        of a child’s first payment we refund in full, no questions asked; double payments and
+        overpayments are always refunded. We reply within 24 hours, decide within 15 days, and pay approved refunds
+        within 7 days to the account you paid from. See our{' '}
+        <Link href="/refund" className="font-semibold text-black underline underline-offset-4">
+          Refund Policy
+        </Link>
+        .
+      </>
+    ),
+  },
+  {
     q: 'I can’t sign in.',
     a: 'We use Google sign-in only, so use the same Google account you signed up with. If the button doesn’t appear, your browser may be too old: update it, or try Chrome or Safari. A private window can also help if an extension is getting in the way.',
   },
