@@ -43,16 +43,8 @@ const whiteCard =
 // Content
 // ---------------------------------------------------------------------------
 
-// DEMO: made-up parents for the layout. Replace with real parents' words
-// (with their permission) before this page goes live.
-const HERO_PROOF = {
-  initials: [
-    { i: 'S', colour: 'bg-[#F7CC46]' },
-    { i: 'R', colour: 'bg-[#9DDFC2]' },
-    { i: 'A', colour: 'bg-[#A5A9F0]' },
-  ],
-  line: 'Aarav’s Science went from 54 to 78. Riya stopped cramming the night before.',
-};
+// Plain facts under the hero buttons.
+const HERO_FACTS = ['Grades 4 to 10', 'Plan ready in 5 minutes', '7-day money-back'];
 
 // "The usual way" against the plan, row by row.
 const COMPARISON: { usual: [string, string]; plan: [string, string] }[] = [
@@ -142,48 +134,6 @@ const ALSO_INSIDE = [
   'Installs on your phone like an app',
 ];
 
-// DEMO: made-up reviews for the layout. Replace with real parents' reviews
-// (with their permission), and remove the "Sample reviews" tag, before this
-// page goes live.
-const REVIEWS = [
-  {
-    tag: 'Grade 8 · Kathmandu',
-    quote:
-      'He used to read a chapter once and forget it by the exam. Now the app brings it back at the right time, and he actually remembers it.',
-    result: 'Science 54 → 78',
-    name: 'Sunita Shrestha',
-    who: 'Mother of Aarav',
-    colour: 'bg-[#F7CC46]',
-  },
-  {
-    tag: 'Grade 6 · Pokhara',
-    quote:
-      'No more asking “did you study?” every evening. I look at her ratings and we talk about what felt hard.',
-    result: 'Revises 5 days a week',
-    name: 'Ramesh Thapa',
-    who: 'Father of Riya',
-    colour: 'bg-[#9DDFC2]',
-  },
-  {
-    tag: 'Grade 10 · Lalitpur',
-    quote:
-      'The weekend revision lists put the topics she was unsure about first. The final week before the exam was calm for once.',
-    result: 'Maths 61 → 80',
-    name: 'Anjali Gurung',
-    who: 'Mother of Prerana',
-    colour: 'bg-[#A5A9F0]',
-  },
-  {
-    tag: 'Grades 5 and 9 · Butwal',
-    quote:
-      'Both my sons are in one account, each with his own plan. The weekly report tells me in two minutes how the week went.',
-    result: 'Two children, one account',
-    name: 'Bikash Karki',
-    who: 'Father of two',
-    colour: 'bg-[#F2A99F]',
-  },
-];
-
 const PLAN_FEATURES = [
   'A plan for every day until the exam',
   'Every topic brought back before it is forgotten',
@@ -196,7 +146,7 @@ const monthly = PLANS.monthly;
 const term = PLANS.term;
 const termPerMonth = Math.round(term.firstRs / term.months);
 
-const FAQS: { q: string; a: string }[] = [
+const FAQS: { q: string; a: React.ReactNode }[] = [
   {
     q: 'Which classes and subjects can I add?',
     a: 'Grades 4 to 10. You add your child’s subjects yourself. Mathematics, Science and English are filled in to start, and we suggest topics for common subjects, including Nepali, Social Studies and Computer Science. You can add, rename or remove any of them.',
@@ -224,6 +174,20 @@ const FAQS: { q: string; a: string }[] = [
   {
     q: 'How much does it cost, and how do I pay?',
     a: `${monthly.label}: Rs ${monthly.firstRs} for your first child and Rs ${monthly.additionalRs} for each other child. ${term.label}: Rs ${term.firstRs}, and Rs ${term.additionalRs} for each other child. You pay by scanning our QR code and entering the transaction ID. We check it within 24 hours, and your child can use the app the whole time.`,
+  },
+  {
+    q: 'Can I get a refund?',
+    a: (
+      <>
+        Yes. Within 7 days of a child’s first payment we refund it in full, no questions asked.
+        Double payments, overpayments and times the app didn’t work as described are always
+        refunded in full, and nothing renews by itself. Our{' '}
+        <Link href="/refund" className="font-semibold text-black underline underline-offset-4">
+          Refund Policy
+        </Link>{' '}
+        has the details.
+      </>
+    ),
   },
   {
     q: 'Our school gave us a reference code. How does that work?',
@@ -306,30 +270,30 @@ function GoogleButton({ label = 'Continue with Google' }: { label?: string }) {
 // "Sign in" on /login sends them straight on if still signed in.
 export default function LandingPage() {
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#FAF9F6] text-black">
+    <div className="min-h-screen overflow-x-clip bg-[#FAF9F6] text-black">
       <LandingStyles />
 
       <SiteHeader />
 
       <main>
         {/* 1. HERO: the problem, with the app in a laptop */}
-        <section className={`${container} grid items-center gap-12 pb-20 pt-10 sm:pt-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12 lg:pb-28 lg:pt-20`}>
+        <section className={`${container} grid items-center gap-12 pb-20 pt-9 sm:pt-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12 lg:pb-28 lg:pt-20`}>
           <div>
-            <p className="inline-flex rounded-full border border-black/10 bg-white px-4 py-1.5 text-sm font-bold uppercase tracking-[0.08em] text-[#65615D]">
+            <p className="inline-flex rounded-full border border-black/10 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#65615D] sm:px-4 sm:py-1.5 sm:text-sm">
               Built on SM-2 spaced repetition
             </p>
-            <h1 className="isolate mt-6 text-[clamp(2rem,5.5vw,2.6rem)] font-extrabold leading-[1.12] tracking-[-0.035em] text-balance">
+            <h1 className="isolate mt-5 text-[1.75rem] font-extrabold leading-[1.18] tracking-[-0.03em] text-balance sm:mt-6 sm:text-[2.25rem] sm:leading-[1.12] lg:text-[2.6rem]">
               Your child studies every evening. So why does it{' '}
               <span className="lp-underline">slip away</span> by the exam?
             </h1>
 
-            <p className="mt-5 max-w-xl text-lg leading-8">
+            <p className="mt-4 max-w-xl text-base leading-7 text-[#3d3a37] sm:mt-5 sm:text-lg sm:leading-8">
               Most of what is studied once is forgotten within weeks. StudyPlan Analyzer gives
               your child a plan for every day until the exam, and brings each topic back just
               before it is forgotten.
             </p>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap">
               <GoogleButton />
               <a href="#product" className={pillGrey}>
                 See how it works
@@ -337,23 +301,16 @@ export default function LandingPage() {
             </div>
             <p className="mt-3 text-sm text-[#65615D]">Sign in with Google. No password to remember.</p>
 
-            {/* Proof line (DEMO: see HERO_PROOF) */}
-            <div className="mt-8 flex items-center gap-4">
-              <div className="flex -space-x-2" aria-hidden="true">
-                {HERO_PROOF.initials.map((p) => (
-                  <span
-                    key={p.i}
-                    className={`flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#FAF9F6] text-sm font-black ${p.colour}`}
-                  >
-                    {p.i}
+            <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-[#3d3a37] sm:text-base">
+              {HERO_FACTS.map((f) => (
+                <li key={f} className="flex items-center gap-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#9DDFC2]">
+                    <CheckIcon className="h-3 w-3" />
                   </span>
-                ))}
-              </div>
-              <div>
-                <p className="text-base font-bold leading-6">{HERO_PROOF.line}</p>
-                <p className="text-sm text-[#65615D]">Your child’s plan is ready in 5 minutes.</p>
-              </div>
-            </div>
+                  {f}
+                </li>
+              ))}
+            </ul>
           </div>
 
           <div className="px-[6%] lg:px-0 xl:-mr-10 min-[1400px]:-mr-28">
@@ -484,41 +441,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 5. REVIEWS (DEMO: see REVIEWS) */}
-        <section className={section}>
-          <div className="mx-auto max-w-3xl text-center">
-            <p className={eyebrow}>From parents in Nepal</p>
-            <h2 className={`${sectionHeading} mt-3`}>Real families. Calmer exams.</h2>
-            <p className={`${sectionLead} mx-auto`}>
-              What changes when every topic comes back at the right time.
-            </p>
-            <span className="mt-5 inline-block rounded-full border border-dashed border-black/30 px-3 py-1 text-xs font-bold uppercase tracking-wide text-[#65615D]">
-              Sample reviews
-            </span>
-          </div>
-
-          <ul className="mt-10 grid gap-5 md:grid-cols-2 lg:gap-6">
-            {REVIEWS.map((r) => (
-              <li key={r.name} className={`${whiteCard} flex flex-col gap-5`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-full bg-[#F0EFED] px-3 py-1 text-sm font-bold">{r.tag}</span>
-                  <span className={`rounded-full px-3 py-1 text-sm font-bold ${r.colour}`}>{r.result}</span>
-                </div>
-                <blockquote className="text-lg leading-8">“{r.quote}”</blockquote>
-                <div className="mt-auto flex items-center gap-3">
-                  <span aria-hidden="true" className={`flex h-11 w-11 items-center justify-center rounded-full text-base font-black ${r.colour}`}>
-                    {r.name[0]}
-                  </span>
-                  <div>
-                    <p className="font-bold">{r.name}</p>
-                    <p className="text-sm text-[#65615D]">{r.who}</p>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-
         {/* 6. PRICING */}
         <section id="pricing" className={`${section} scroll-mt-24`}>
           <div className="mx-auto max-w-3xl text-center">
@@ -562,6 +484,12 @@ export default function LandingPage() {
             <li className="flex items-center gap-2"><CheckIcon /> Pay by QR code</li>
             <li className="flex items-center gap-2"><CheckIcon /> Checked within 24 hours, usable meanwhile</li>
             <li className="flex items-center gap-2"><CheckIcon /> No ads, no marketing email</li>
+            <li className="flex items-center gap-2">
+              <CheckIcon />
+              <Link href="/refund" className={`underline underline-offset-4 ${focusRing}`}>
+                7-day money-back, no automatic renewal
+              </Link>
+            </li>
           </ul>
         </section>
 
