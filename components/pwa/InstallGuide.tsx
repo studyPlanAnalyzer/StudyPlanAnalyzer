@@ -88,10 +88,18 @@ const STEPS: Record<InstallDevice, Step[]> = {
       ),
     },
     {
+      text: (
+        <>
+          Tap <b>View More</b>.
+        </>
+      ),
+      note: 'No View More? Scroll down the list instead.',
+    },
+    {
       icon: <AddIcon />,
       text: (
         <>
-          Scroll down and tap <b>Add to Home Screen</b>.
+          Tap <b>Add to Home Screen</b>.
         </>
       ),
       note: 'Not in the list? Tap “Edit Actions” at the very bottom to add it.',
