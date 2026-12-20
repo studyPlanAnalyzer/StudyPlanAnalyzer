@@ -5,7 +5,7 @@ import { NextRequest } from 'next/server';
 
 import manifest from '@/app/manifest';
 import { proxy } from '@/proxy';
-import { CAPTURE_INSTALL_PROMPT, isIosSafari, PWA_THEME } from '@/lib/pwa/platform';
+import { CAPTURE_INSTALL_PROMPT, installGuideArea, installTarget, isIosSafari, PWA_THEME } from '@/lib/pwa/platform';
 import { serviceWorkerScript, OFFLINE_URL } from '@/lib/pwa/service-worker';
 
 const ORIGIN = 'https://app.test';
@@ -228,6 +228,32 @@ describe('install hints', () => {
     assert.equal(isIosSafari(fbApp, 'iPhone', 5), false);
     const android = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36';
     assert.equal(isIosSafari(android, 'Linux armv8l', 5), false);
+  });
+
+  test('the install guide opens on the right steps, and knows browsers that cannot install', () => {
+    const CHROME =
+      'Mozilla/5.0 (Linux; Android 14; SM-A145F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
+    const facebook = CHROME.replace('SM-A145F', 'SM-A145F; wv') + ' [FB_IAB/FB4A;FBAV/460.0]';
+    const cases: [string, string, number, string, boolean][] = [
+      [CHROME, 'Linux armv8l', 5, 'android', true],
+      [facebook, 'Linux armv8l', 5, 'android', false],
+      [SAFARI, 'iPhone', 5, 'ios', true],
+      [SAFARI.replace('Version/17.5', 'CriOS/126.0'), 'iPhone', 5, 'ios', false],
+      [SAFARI + ' Instagram 330.0', 'iPhone', 5, 'ios', false],
+      ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0', 'Win32', 0, 'computer', true],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/17.5 Safari/605.1.15', 'MacIntel', 0, 'computer', true],
+    ];
+    for (const [ua, platform, touch, device, canInstallHere] of cases)
+      assert.deepEqual(installTarget(ua, platform, touch), { device, canInstallHere }, ua);
+  });
+
+  test('the install guide opens on arrival and after signing in, never over a form', () => {
+    for (const path of ['/', '/guide', '/support', '/refund', '/privacy'])
+      assert.equal(installGuideArea(path), 'site', path);
+    for (const path of ['/dashboard', '/account', '/students/1/today'])
+      assert.equal(installGuideArea(path), 'app', path);
+    for (const path of ['/login', '/signup', '/onboarding', '/admin/payments', '/students/1/pay'])
+      assert.equal(installGuideArea(path), null, path);
   });
 
   test('the early install-prompt script is old-style JavaScript that runs everywhere', () => {

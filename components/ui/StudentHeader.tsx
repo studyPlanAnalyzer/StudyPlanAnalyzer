@@ -27,6 +27,7 @@ export function studentMenuItems(studentId: string, current?: StudentPage) {
       href: `/students/${studentId}/${p.path}`,
       label: p.label,
     })),
+    { href: '/guide', label: 'How to use the app' },
   ];
 }
 

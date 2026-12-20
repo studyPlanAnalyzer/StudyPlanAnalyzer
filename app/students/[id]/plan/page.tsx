@@ -27,6 +27,7 @@ import { StudentBottomNav } from '@/components/ui/StudentBottomNav';
 import { daysUntil, formatDay } from '@/lib/utils/date-utils';
 import { ensurePlanId } from '@/lib/ensure-plan';
 import { BufferWeekNotice, TaughtTodayPrompt } from '@/components/plan/BufferWeekNotice';
+import { ScreenTip } from '@/components/help/ScreenTip';
 
 interface PlanResponse {
   plan: {
@@ -139,6 +140,7 @@ export default function PlanPage(props: { params: Promise<{ id: string }> }) {
       <StudentHeader studentId={params.id} current="plan" />
 
       <PageMain>
+        <ScreenTip id="plan" />
         {/* ERROR MESSAGE */}
         {error && (
           <Notice className="mb-6">

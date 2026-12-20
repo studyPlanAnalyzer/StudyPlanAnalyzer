@@ -15,6 +15,7 @@ import { Tag } from '@/components/ui/Tag';
 import { api, ApiError } from '@/lib/api-client';
 import { MAX_FULL_MARKS } from '@/lib/validation';
 import { todayKey } from '@/lib/utils/date-utils';
+import { ScreenTip } from '@/components/help/ScreenTip';
 
 interface Subject {
   id: string;
@@ -327,6 +328,7 @@ export default function AddTestMarksPage(
       <StudentHeader studentId={params.id} current="add-test-marks" />
 
       <PageMain>
+        <ScreenTip id="tests" />
         {!detail && !error && (
           <div className="flex flex-col gap-3">
             <SkeletonCard />

@@ -13,6 +13,7 @@ import { StudentHeader } from '@/components/ui/StudentHeader';
 import { Notice } from '@/components/ui/Notice';
 import { PageTitle } from '@/components/ui/PageTitle';
 import { cardClass } from '@/components/ui/Card';
+import { ScreenTip } from '@/components/help/ScreenTip';
 
 interface ReportListItem {
   weekStart: string;
@@ -57,6 +58,7 @@ export default function ReportsPage(props: { params: Promise<{ id: string }> }) 
       <StudentHeader studentId={params.id} current="reports" width="narrow" />
 
       <PageMain width="narrow">
+        <ScreenTip id="reports" />
         {!data && !error && (
           <div className="space-y-5">
             <SkeletonCard />

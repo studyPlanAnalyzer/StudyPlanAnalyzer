@@ -2,9 +2,17 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import clsx from 'clsx';
 
 import { Button } from '@/components/ui/Button';
-import { INSTALL_DISMISSED_KEY, isIosSafari } from '@/lib/pwa/platform';
+import {
+  INSTALL_DISMISSED_KEY,
+  INSTALL_GUIDE_SEEN_KEY,
+  OPEN_INSTALL_GUIDE,
+  PWA_BACKGROUND,
+  installGuideArea,
+} from '@/lib/pwa/platform';
+import { InstallGuide } from './InstallGuide';
 import { SKIP_WAITING } from '@/lib/pwa/service-worker';
 
 interface InstallPromptEvent extends Event {
@@ -17,17 +25,20 @@ declare global {
   }
 }
 
-function dismissedBefore(): boolean {
+/** Just long enough for the page to appear behind the install guide. */
+const GUIDE_DELAY_MS = 700;
+
+function remembered(store: 'localStorage' | 'sessionStorage', key: string): boolean {
   try {
-    return localStorage.getItem(INSTALL_DISMISSED_KEY) === '1';
+    return window[store].getItem(key) === '1';
   } catch {
     return false;
   }
 }
 
-function rememberDismissed() {
+function remember(store: 'localStorage' | 'sessionStorage', key: string) {
   try {
-    localStorage.setItem(INSTALL_DISMISSED_KEY, '1');
+    window[store].setItem(key, '1');
   } catch {
     // Private mode: it comes back next visit, which is harmless.
   }
@@ -42,17 +53,23 @@ function Bar({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Registers the service worker and shows one slim bar at the very top of the
- * page when there is something to offer: an update, the Android install button
- * or the iPhone hint. Nothing shows on a child's pages (/students/...), so a
- * bar can't interrupt a study session, and nothing ever reloads a page until a
- * parent taps Refresh.
+ * Registers the service worker, and offers two things:
+ *
+ * - An update: a slim bar at the top of the page. Not on a child's pages
+ *   (/students/...), and nothing reloads until a parent taps Refresh.
+ * - Installing the app: the install guide opens by itself when someone arrives
+ *   and again when they sign in, and a "Get the app" button stays on screen on
+ *   every page. Both stop for good once the app is installed or the person says
+ *   no in the guide. An InstallGuideButton still opens it after that.
  */
 export function PwaPrompts() {
   const pathname = usePathname();
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
-  const [iosHint, setIosHint] = useState(false);
+  // False until checked, so nothing flashes in an installed app.
+  const [offering, setOffering] = useState(false);
+  const [installed, setInstalled] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const refreshRequested = useRef(false);
 
   useEffect(() => {
@@ -103,29 +120,58 @@ export function PwaPrompts() {
   }, []);
 
   useEffect(() => {
-    const installed =
+    const onOpen = () => setGuideOpen(true);
+    window.addEventListener(OPEN_INSTALL_GUIDE, onOpen);
+
+    const standalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       (navigator as { standalone?: boolean }).standalone === true;
-    if (installed || dismissedBefore()) return;
+    setInstalled(standalone);
+    setOffering(!standalone && !remembered('localStorage', INSTALL_DISMISSED_KEY));
 
     const onReady = () => setInstallEvent(window.__installPrompt ?? null);
-    const onInstalled = () => setInstallEvent(null);
+    const onInstalled = () => {
+      remember('localStorage', INSTALL_DISMISSED_KEY);
+      setInstallEvent(null);
+      setOffering(false);
+      setInstalled(true);
+    };
     onReady();
     window.addEventListener('installpromptready', onReady);
     window.addEventListener('appinstalled', onInstalled);
-    setIosHint(isIosSafari(navigator.userAgent, navigator.platform, navigator.maxTouchPoints));
 
     return () => {
+      window.removeEventListener(OPEN_INSTALL_GUIDE, onOpen);
       window.removeEventListener('installpromptready', onReady);
       window.removeEventListener('appinstalled', onInstalled);
     };
   }, []);
 
-  const dismiss = () => {
-    rememberDismissed();
-    setInstallEvent(null);
-    setIosHint(false);
-  };
+  const area = installGuideArea(pathname);
+  useEffect(() => {
+    if (!offering || !area) return;
+    const key = `${INSTALL_GUIDE_SEEN_KEY}:${area}`;
+    if (remembered('sessionStorage', key)) return;
+    const timer = setTimeout(() => {
+      remember('sessionStorage', key);
+      setGuideOpen(true);
+    }, GUIDE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [offering, area]);
+
+  const showButton = offering && !pathname.startsWith('/admin');
+
+  // Room to scroll the end of a signed-in page clear of the floating button.
+  const signedIn = /^\/(dashboard|students|account|onboarding)(\/|$)/.test(pathname);
+  useEffect(() => {
+    if (!showButton || !signedIn) return;
+    document.body.style.paddingBottom = '4.5rem';
+    document.body.style.backgroundColor = PWA_BACKGROUND;
+    return () => {
+      document.body.style.paddingBottom = '';
+      document.body.style.backgroundColor = '';
+    };
+  }, [showButton, signedIn]);
 
   const install = async () => {
     const event = installEvent;
@@ -136,45 +182,61 @@ export function PwaPrompts() {
     await event.userChoice;
   };
 
-  if (pathname.startsWith('/students/')) return null;
+  // Above the phone tabs (StudentBottomNav) where a page has them.
+  const aboveTabs = /^\/(dashboard|students)(\/|$)/.test(pathname);
 
-  if (waiting)
-    return (
-      <Bar>
-        <span>A new version of StudyPlan is ready.</span>
-        <Button
-          size="sm"
-          onClick={() => {
-            refreshRequested.current = true;
-            waiting.postMessage(SKIP_WAITING);
-          }}
+  return (
+    <>
+      {waiting && !pathname.startsWith('/students/') && (
+        <Bar>
+          <span>A new version of StudyPlan is ready.</span>
+          <Button
+            size="sm"
+            onClick={() => {
+              refreshRequested.current = true;
+              waiting.postMessage(SKIP_WAITING);
+            }}
+          >
+            Refresh
+          </Button>
+        </Bar>
+      )}
+
+      {showButton && (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setGuideOpen(true)}
+          className={clsx(
+            'fixed right-4 z-30 inline-flex h-12 items-center gap-2 rounded-full border-2 border-white bg-[#F7CC46] px-5 text-sm font-bold text-black shadow-[0_6px_20px_rgba(0,0,0,0.25)] transition hover:bg-[#F0C33A] active:scale-95',
+            aboveTabs
+              ? 'bottom-[calc(5.5rem+env(safe-area-inset-bottom))] sm:bottom-4'
+              : 'bottom-[calc(1rem+env(safe-area-inset-bottom))]',
+          )}
         >
-          Refresh
-        </Button>
-      </Bar>
-    );
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+            <path d="M12 3v12M7 10.5l5 5 5-5M5 20h14" />
+          </svg>
+          Get the app
+        </button>
+      )}
 
-  if (installEvent)
-    return (
-      <Bar>
-        <Button size="sm" onClick={install}>
-          Install app
-        </Button>
-        <Button size="sm" variant="ghost" onClick={dismiss}>
-          Not now
-        </Button>
-      </Bar>
-    );
-
-  if (iosHint)
-    return (
-      <Bar>
-        <span>Tap Share, then Add to Home Screen</span>
-        <Button size="sm" variant="ghost" onClick={dismiss} aria-label="Dismiss hint">
-          Got it
-        </Button>
-      </Bar>
-    );
-
-  return null;
+      {guideOpen && (
+        <InstallGuide
+          installed={installed}
+          onInstall={installEvent ? install : undefined}
+          onStopOffering={
+            offering
+              ? () => {
+                  remember('localStorage', INSTALL_DISMISSED_KEY);
+                  setOffering(false);
+                  setGuideOpen(false);
+                }
+              : undefined
+          }
+          onClose={() => setGuideOpen(false)}
+        />
+      )}
+    </>
+  );
 }

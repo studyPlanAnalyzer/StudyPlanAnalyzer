@@ -21,6 +21,7 @@ import { PageTitle } from '@/components/ui/PageTitle';
 import { Tag } from '@/components/ui/Tag';
 import { buttonClass } from '@/components/ui/Button';
 import { StudentBottomNav } from '@/components/ui/StudentBottomNav';
+import { ScreenTip } from '@/components/help/ScreenTip';
 
 interface DailyChallengeResponse {
   eligible: boolean;
@@ -151,6 +152,7 @@ export default function DailyChallengePage(
       <StudentHeader studentId={params.id} current="daily-challenge" />
 
       <PageMain>
+        <ScreenTip id="quiz" />
         {/* HERO SECTION */}
         <section className="mb-8 sm:mb-10">
           <PageTitle>

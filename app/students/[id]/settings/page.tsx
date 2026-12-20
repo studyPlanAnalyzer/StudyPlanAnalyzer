@@ -23,6 +23,7 @@ import { buttonClass } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { StudentBottomNav } from '@/components/ui/StudentBottomNav';
 import { formatDay } from '@/lib/utils/date-utils';
+import { ScreenTip } from '@/components/help/ScreenTip';
 
 interface Student {
   id: string;
@@ -170,6 +171,7 @@ export default function StudentSettingsPage(
       <StudentHeader studentId={params.id} current="settings" />
 
       <PageMain>
+        <ScreenTip id="settings" />
         {/* ERROR MESSAGE: here only if settings couldn't load; a save
             problem shows by the Save button. */}
         {error && !detail && (
@@ -311,6 +313,26 @@ export default function StudentSettingsPage(
                       className={buttonClass('secondary')}
                     >
                       Edit test marks
+                    </Link>
+                  </div>
+                </section>
+
+                {/* HELP */}
+                <section className={sectionCard}>
+                  <CardTitle
+                    emoji="📘"
+                    tone="bg-[#EEF0FF]"
+                    title="Help"
+                    description="How each part of the app works, and how to reach us."
+                  />
+
+                  <div className="flex flex-wrap gap-3">
+                    <Link href="/guide" className={buttonClass('secondary')}>
+                      How to use the app
+                    </Link>
+
+                    <Link href="/support" className={buttonClass('secondary')}>
+                      Help &amp; Support
                     </Link>
                   </div>
                 </section>

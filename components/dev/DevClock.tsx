@@ -50,7 +50,7 @@ export function DevClock({
     'h-8 rounded-full bg-[#F0EFED] px-3 text-xs font-semibold text-black hover:bg-[#E7E5E2] disabled:opacity-50';
 
   return (
-    <div className="fixed right-3 bottom-24 z-50 text-black sm:bottom-4">
+    <div className="fixed right-3 bottom-40 z-50 text-black sm:bottom-20">
       {open ? (
         <div className="w-64 rounded-2xl border border-black/10 bg-white p-3 shadow-lg">
           <div className="mb-2 flex items-center justify-between">
