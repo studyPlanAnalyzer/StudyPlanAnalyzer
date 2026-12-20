@@ -17,6 +17,7 @@ import { PageMain, PageShell } from '@/components/ui/PageShell';
 import { StudentHeader } from '@/components/ui/StudentHeader';
 import { PageTitle } from '@/components/ui/PageTitle';
 import { Notice } from '@/components/ui/Notice';
+import { ScreenTip } from '@/components/help/ScreenTip';
 
 function fullMarksProblem(fullMarks: number): string | null {
   return Number.isInteger(fullMarks) && fullMarks >= 1 && fullMarks <= MAX_FULL_MARKS
@@ -458,6 +459,7 @@ export default function SubjectsPage(props: { params: Promise<{ id: string }> })
       <StudentHeader studentId={params.id} current="subjects" />
 
       <PageMain>
+        <ScreenTip id="subjects" />
         {!detail && !error && (
           <div className="flex flex-col gap-3">
             <SkeletonCard />

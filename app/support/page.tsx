@@ -8,6 +8,7 @@ import {
   WHATSAPP_NUMBER,
   focusRing,
 } from '@/components/landing/site';
+import { InstallGuideButton } from '@/components/pwa/InstallGuideButton';
 import { GRACE_DAYS } from '@/lib/billing/config';
 
 export const metadata: Metadata = {
@@ -66,7 +67,14 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: 'How do I put the app on my phone’s home screen?',
-    a: 'On Android, open the site in Chrome and tap “Install app” when it’s offered, or use the browser menu’s “Add to Home screen”. On iPhone, open it in Safari, tap Share, then “Add to Home Screen”.',
+    a: (
+      <>
+        It takes about a minute, in Chrome on Android or Safari on iPhone.{' '}
+        <InstallGuideButton className="font-semibold text-black underline underline-offset-4">
+          Show me the steps
+        </InstallGuideButton>
+      </>
+    ),
   },
   {
     q: 'How do I delete my account and data?',
@@ -150,10 +158,27 @@ export default function SupportPage() {
           </p>
         </div>
 
+        {/* The guide */}
+        <Link
+          href="/guide"
+          className={`mt-12 flex items-center gap-4 rounded-[25px] bg-white p-5 shadow-[0_12px_30px_rgba(0,0,0,0.07)] transition hover:bg-black/[0.03] sm:p-7 ${focusRing}`}
+        >
+          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EEF0FF] text-xl">
+            📘
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-bold">New to the app? Read the guide</span>
+            <span className="mt-1 block text-base leading-7 text-[#65615D]">
+              Step by step: adding your child, the daily list, ratings, weekends and reports.
+            </span>
+          </span>
+          <ArrowIcon />
+        </Link>
+
         {/* Good to know */}
         <section
           aria-labelledby="payments-heading"
-          className="mt-12 flex gap-4 rounded-[25px] border border-[#F7CC46]/60 bg-[#FCF3D7] p-5 sm:p-7"
+          className="mt-8 flex gap-4 rounded-[25px] border border-[#F7CC46]/60 bg-[#FCF3D7] p-5 sm:p-7"
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white">
             <InfoIcon />

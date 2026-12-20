@@ -20,6 +20,7 @@ import { StudentBottomNav } from '@/components/ui/StudentBottomNav';
 import { RevisionPanel } from '@/components/revision/RevisionPanel';
 import { ensurePlanId } from '@/lib/ensure-plan';
 import { BufferWeekNotice, TaughtTodayPrompt } from '@/components/plan/BufferWeekNotice';
+import { ScreenTip } from '@/components/help/ScreenTip';
 
 interface StudentDetail {
   latestPlan: { id: string } | null;
@@ -165,6 +166,11 @@ export default function TodayPage(props: { params: Promise<{ id: string }> }) {
             )}
           </p>
         </section>
+
+        {/* FIRST-VISIT TIP: once loaded, so a revision day shows its own tip */}
+        {sessions !== null && !bufferWeek && (
+          <ScreenTip id={revisionDay ? 'revision' : 'today'} />
+        )}
 
         {/* ERROR MESSAGE */}
         {error && (

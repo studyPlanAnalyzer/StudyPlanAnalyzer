@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 
+import { InstallGuideButton } from '@/components/pwa/InstallGuideButton';
 import { AppLogo } from '@/components/ui/AppHeader';
 
 export const CONTACT_EMAIL = 'studyplananalyzer@gmail.com';
@@ -66,6 +67,8 @@ export function SiteHeader() {
 const footerFocus =
   'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white';
 
+const footerItem = `inline-flex min-h-[40px] items-center rounded text-base text-white/70 [overflow-wrap:anywhere] hover:text-white ${footerFocus}`;
+
 export function SiteFooter() {
   return (
     <footer className="bg-[#1F1E1D] text-white">
@@ -93,6 +96,10 @@ export function SiteFooter() {
             <FooterLink href="/#product">How it works</FooterLink>
             <FooterLink href="/#pricing">Pricing</FooterLink>
             <FooterLink href="/#faq">FAQ</FooterLink>
+            <FooterLink href="/guide">How to use the app</FooterLink>
+            <li>
+              <InstallGuideButton className={`${footerItem} text-left`}>Install the app</InstallGuideButton>
+            </li>
             <FooterLink href="/login">Sign in</FooterLink>
           </FooterColumn>
           <FooterColumn title="Company">
@@ -109,7 +116,7 @@ export function SiteFooter() {
         </div>
       </div>
 
-      <div className={`${container} flex flex-col items-center gap-1 pb-12 text-center text-sm text-white/50`}>
+      <div className={`${container} flex flex-col items-center gap-1 pb-24 text-center sm:pb-12 text-sm text-white/50`}>
         <p>© {new Date().getFullYear()} StudyPlan Analyzer.</p>
         <p className="max-w-xl">
           Our revision schedule is built on the SuperMemo SM-2 algorithm by P. A. Wozniak (1990),
@@ -138,20 +145,19 @@ function FooterLink({
   external?: boolean;
   children: React.ReactNode;
 }) {
-  const className = `inline-flex min-h-[40px] items-center rounded text-base text-white/70 [overflow-wrap:anywhere] hover:text-white ${footerFocus}`;
   return (
     <li>
       {external ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+        <a href={href} target="_blank" rel="noopener noreferrer" className={footerItem}>
           {children}
           <span className="sr-only"> (opens in a new tab)</span>
         </a>
       ) : href.startsWith('/#') ? (
-        <a href={href} className={className}>
+        <a href={href} className={footerItem}>
           {children}
         </a>
       ) : (
-        <Link href={href} className={className}>
+        <Link href={href} className={footerItem}>
           {children}
         </Link>
       )}

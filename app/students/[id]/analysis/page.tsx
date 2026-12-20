@@ -19,6 +19,7 @@ import { cardClass } from '@/components/ui/Card';
 import { Tag } from '@/components/ui/Tag';
 import { TopicStatusBadge } from '@/components/ui/TopicStatusBadge';
 import { StudentBottomNav } from '@/components/ui/StudentBottomNav';
+import { ScreenTip } from '@/components/help/ScreenTip';
 
 interface SubjectAnalysis {
   subjectId: string;
@@ -394,6 +395,7 @@ export default function AnalysisPage(props: {
       <StudentHeader studentId={params.id} current="analysis" />
 
       <PageMain>
+        <ScreenTip id="analysis" />
         {/* ERROR MESSAGE */}
         {error && (
           <Notice className="mb-6">

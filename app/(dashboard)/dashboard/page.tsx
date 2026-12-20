@@ -22,6 +22,7 @@ import {
 
 import { api, ApiError, getErrorMessage } from '@/lib/api-client';
 import type { TodoStats } from '@/lib/types/todo';
+import { ScreenTip } from '@/components/help/ScreenTip';
 
 function LogoutIcon() {
   return (
@@ -186,6 +187,7 @@ export default function DashboardPage() {
       </AppHeader>
 
       <PageMain>
+        <ScreenTip id="home" />
         {/* HERO SECTION */}
         <section className="mb-8 flex flex-col gap-5 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0 flex-1">
@@ -247,6 +249,13 @@ export default function DashboardPage() {
             </div>
           </section>
         )}
+
+        <p className="mt-10 text-sm leading-6 text-[#65615D] sm:text-base">
+          Not sure what something does?{' '}
+          <Link href="/guide" className="font-semibold text-black underline underline-offset-4">
+            How to use the app
+          </Link>
+        </p>
       </PageMain>
 
       <StudentBottomNav

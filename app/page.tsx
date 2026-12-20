@@ -9,6 +9,7 @@ import {
   container,
   focusRing,
 } from '@/components/landing/site';
+import { InstallGuideButton } from '@/components/pwa/InstallGuideButton';
 import { PLANS } from '@/lib/billing/config';
 
 export const metadata: Metadata = {
@@ -203,7 +204,14 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: 'Can I install it on my phone?',
-    a: 'Yes. Open the site in your phone’s browser and add it to your home screen. It opens like an app.',
+    a: (
+      <>
+        Yes. Add it to your home screen and it opens like an app, with no Play Store or App Store.{' '}
+        <InstallGuideButton className="font-semibold text-black underline underline-offset-4">
+          Show me how
+        </InstallGuideButton>
+      </>
+    ),
   },
   {
     q: 'Is my family’s information safe?',
