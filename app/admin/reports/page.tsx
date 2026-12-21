@@ -64,7 +64,8 @@ export default function AdminReportsPage() {
     <main className="mx-auto max-w-6xl px-6 py-8">
       <h1 className="mb-1 text-2xl font-extrabold tracking-tight text-black">Weekly reports</h1>
       <p className="mb-6 text-sm text-[#65615D]">
-        See any child&apos;s weekly report as the parent sees it. Previewing stores nothing.
+        See any child&apos;s weekly report as the parent sees it. Previewing stores nothing. The
+        parent&apos;s buttons are shown faded: only the parent can use them.
       </p>
 
       <Card>
@@ -127,12 +128,12 @@ export default function AdminReportsPage() {
               ))}
             </div>
             {tab === 'stored' && preview.stored && (
-              <div className="rounded-xl bg-[#FAF9F6] p-4"><WeeklyReportView report={preview.stored} /></div>
+              <div className="rounded-xl bg-[#FAF9F6] p-4"><WeeklyReportView report={preview.stored} asAdmin /></div>
             )}
             {tab === 'built' && (
               <div className="rounded-xl bg-[#FAF9F6] p-4">
                 <p className="mb-3 text-xs text-[#65615D]">Built from today&apos;s data; not stored. A stored report never changes.</p>
-                <WeeklyReportView report={preview.preview} />
+                <WeeklyReportView report={preview.preview} asAdmin />
               </div>
             )}
           </div>
