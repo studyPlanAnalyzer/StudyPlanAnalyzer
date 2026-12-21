@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import clsx from 'clsx';
 import {
   formatDay,
   formatMinutes,
@@ -52,12 +53,43 @@ function actionHref(kind: ActionKind, studentId: string): string | null {
   }
 }
 
+/**
+ * A parent's button (pay, log a test, start the next exam). In the admin
+ * preview it is only a label: those actions belong to the child's parent.
+ */
+function ParentAction({
+  href,
+  className,
+  asAdmin,
+  children,
+}: {
+  href: string;
+  className: string;
+  asAdmin: boolean;
+  children: React.ReactNode;
+}) {
+  if (asAdmin)
+    return (
+      <span aria-disabled="true" title="Only the parent can do this" className={clsx(className, 'pointer-events-none opacity-50')}>
+        {children}
+      </span>
+    );
+  return (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  );
+}
+
 export function WeeklyReportView({
   report: r,
   language,
+  asAdmin = false,
 }: {
   report: WeeklyReportSnapshot;
   language?: string | null;
+  /** The admin preview: the parent's buttons show, but as labels. */
+  asAdmin?: boolean;
 }) {
   const s = reportStrings(language);
   const v = s.view;
@@ -90,9 +122,9 @@ export function WeeklyReportView({
         {r.context.paymentDue && (
           <p className="mt-4 rounded-2xl bg-[#FFF6E5] px-4 py-3 text-sm text-[#7A5A12]">
             {s.paymentDue(name)}{' '}
-            <Link href={`${base}/pay`} className="font-semibold underline">
+            <ParentAction asAdmin={asAdmin} href={`${base}/pay`} className="font-semibold underline">
               {v.payNow}
-            </Link>
+            </ParentAction>
           </p>
         )}
       </section>
@@ -102,9 +134,9 @@ export function WeeklyReportView({
         <h2 className={h2}>{L.oneThing}</h2>
         <p className="mt-2 text-base leading-7">{action}</p>
         {href && (
-          <Link href={href} className={`${pill} mt-4`}>
+          <ParentAction asAdmin={asAdmin} href={href} className={`${pill} mt-4`}>
             {v.doIt}
-          </Link>
+          </ParentAction>
         )}
       </section>
 
@@ -242,9 +274,9 @@ export function WeeklyReportView({
         {!r.tests.logged ? (
           <>
             <p className="mt-2 text-sm text-[#65615D]">{s.noTestLogged}</p>
-            <Link href={`${base}/add-test-marks`} className={`${softPill} mt-4`}>
+            <ParentAction asAdmin={asAdmin} href={`${base}/add-test-marks`} className={`${softPill} mt-4`}>
               {v.logTest}
-            </Link>
+            </ParentAction>
           </>
         ) : (
           <>
@@ -287,8 +319,8 @@ export function WeeklyReportView({
           <>
             <p className="mt-2 text-sm leading-6 text-[#65615D]">{v.examOver(r.exam.name ?? L.exam)}</p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <Link href={`${base}/new-exam`} className={pill}>{v.newExamCycle}</Link>
-              <Link href={`${base}/new-session`} className={softPill}>{v.newSession}</Link>
+              <ParentAction asAdmin={asAdmin} href={`${base}/new-exam`} className={pill}>{v.newExamCycle}</ParentAction>
+              <ParentAction asAdmin={asAdmin} href={`${base}/new-session`} className={softPill}>{v.newSession}</ParentAction>
             </div>
           </>
         )}
@@ -296,13 +328,13 @@ export function WeeklyReportView({
           <>
             {r.exam.daysLeft !== null && <Row k={r.exam.name ?? L.exam} v={v.examUpcoming(r.exam.name ?? L.exam, r.exam.daysLeft)} />}
             <p className="mt-2 text-sm text-[#65615D]">{v.noPlan}</p>
-            <Link href={`${base}/analysis`} className={`${pill} mt-4`}>{v.createPlan}</Link>
+            <ParentAction asAdmin={asAdmin} href={`${base}/analysis`} className={`${pill} mt-4`}>{v.createPlan}</ParentAction>
           </>
         )}
         {r.exam.state === 'none' && (
           <>
             <p className="mt-2 text-sm text-[#65615D]">{v.noExam}</p>
-            <Link href={`${base}/new-exam`} className={`${pill} mt-4`}>{v.addExam}</Link>
+            <ParentAction asAdmin={asAdmin} href={`${base}/new-exam`} className={`${pill} mt-4`}>{v.addExam}</ParentAction>
           </>
         )}
       </section>
