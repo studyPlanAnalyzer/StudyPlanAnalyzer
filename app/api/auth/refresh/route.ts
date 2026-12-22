@@ -13,13 +13,17 @@ import { clientIp, rateLimit } from '@/lib/rate-limit';
  * whole session, since someone else must have a copy; the user signs in again.
  */
 export const POST = withErrorHandling(async (req: NextRequest) => {
-  const limited = rateLimit(`refresh:ip:${clientIp(req)}`, 60, 15 * 60);
+  // Every signed-in user refreshes about once per 15 minutes (the access
+  // cookie's lifetime), and hundreds can share one internet address (a school's
+  // wifi, a mobile network). So the per-address limit only stops floods; the
+  // per-session limit below is the real one.
+  const limited = rateLimit(`refresh:ip:${clientIp(req)}`, 2000, 15 * 60);
   if (limited) return limited;
 
   const raw = req.cookies.get(refreshCookie().name)?.value;
   const sessionId = raw ? await sessionIdForRefreshToken(raw) : null;
   if (sessionId) {
-    const sessionLimited = rateLimit(`refresh:session:${sessionId}`, 30, 15 * 60);
+    const sessionLimited = rateLimit(`refresh:session:${sessionId}`, 10, 15 * 60);
     if (sessionLimited) return sessionLimited;
   }
 

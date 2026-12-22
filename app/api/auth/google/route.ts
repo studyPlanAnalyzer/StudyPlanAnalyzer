@@ -39,7 +39,11 @@ async function readBody(req: NextRequest, max: number): Promise<string | null> {
  * the same access and refresh cookies). Sign-in and sign-up are the same.
  */
 export const POST = withErrorHandling(async (req: NextRequest) => {
-  const limited = rateLimit(`google-signin:${clientIp(req)}`, 30, 15 * 60);
+  // A whole school's wifi, or many phones on one mobile network, can share one
+  // internet address, and hundreds of parents may sign up together after a
+  // school demo. So the per-address limit only stops floods; the per-account
+  // limit below (after Google has vouched for the account) catches repeats.
+  const limited = rateLimit(`google-signin:ip:${clientIp(req)}`, 1000, 15 * 60);
   if (limited) return limited;
 
   const raw = await readBody(req, MAX_BODY_BYTES);
@@ -76,6 +80,9 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
   }
   if (!identity)
     return NextResponse.json({ error: 'Google sign-in failed. Please try again.' }, { status: 401 });
+
+  const accountLimited = rateLimit(`google-signin:account:${identity.sub}`, 10, 15 * 60);
+  if (accountLimited) return accountLimited;
 
   const user = await upsertGoogleUser(identity);
   const res = NextResponse.json({ user });
