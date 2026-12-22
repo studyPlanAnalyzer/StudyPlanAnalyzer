@@ -1,6 +1,8 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import { withDevToday } from '@/lib/dev-clock';
+import { sendServerError } from '@/lib/monitoring/server';
+import { safeUrl } from '@/lib/monitoring/scrub';
 
 const NETWORK_CODES = new Set([
   'ECONNREFUSED',
@@ -63,15 +65,23 @@ function isDbQueryTimeout(chain: any[]) {
  * Logs an error without the values it was handling. Drizzle's query errors
  * put every parameter in their message (password hashes, token hashes,
  * personal data), so each error in the chain is logged as its name, its
- * Postgres code and its message with the parameters cut off.
+ * Postgres code and its message with the parameters cut off. The error is also
+ * reported to Sentry, which gets even less (lib/monitoring/scrub.ts).
  */
-export function logError(label: string, err: unknown) {
+export function logError(label: string, err: unknown, route?: string) {
   const summary = errorChain(err).map((e) => ({
     name: e?.name,
     code: e?.code,
     message: String(e?.message ?? e).split('\nparams:')[0],
   }));
   console.error(label, JSON.stringify(summary));
+
+  const report = () => sendServerError(err, 'api', route);
+  try {
+    after(report); // sent once the answer has gone out, so nobody waits for it
+  } catch {
+    void report(); // not inside a request
+  }
 }
 
 /**
@@ -88,7 +98,7 @@ export class RequestError extends Error {
   }
 }
 
-export function errorResponse(err: unknown) {
+export function errorResponse(err: unknown, route?: string) {
   const chain = errorChain(err);
 
   if (err instanceof RequestError) {
@@ -137,7 +147,7 @@ export function errorResponse(err: unknown) {
   }
 
   if (isDbQueryTimeout(chain)) {
-    logError('[api] DB query timeout:', err);
+    logError('[api] DB query timeout:', err, route);
     return NextResponse.json(
       {
         error: 'The server took too long to respond. Please try again.',
@@ -148,7 +158,7 @@ export function errorResponse(err: unknown) {
   }
 
   if (isDbUnreachable(chain)) {
-    logError('[api] DB unreachable:', err);
+    logError('[api] DB unreachable:', err, route);
     return NextResponse.json(
       {
         error:
@@ -159,7 +169,7 @@ export function errorResponse(err: unknown) {
     );
   }
 
-  logError('[api] Unhandled error:', err);
+  logError('[api] Unhandled error:', err, route);
   return NextResponse.json(
     {
       error: 'Something went wrong on our side. Please try again.',
@@ -167,6 +177,13 @@ export function errorResponse(err: unknown) {
     },
     { status: 500 },
   );
+}
+
+/** "GET /api/students/[id]" for a report: the ids and the query are left out. */
+function routeOf(req: unknown): string | undefined {
+  return req instanceof Request
+    ? `${req.method} ${safeUrl(new URL(req.url).pathname)}`
+    : undefined;
 }
 
 /**
@@ -185,7 +202,7 @@ export function withErrorHandling<Args extends unknown[]>(
       try {
         return await handler(...args);
       } catch (err) {
-        return errorResponse(err);
+        return errorResponse(err, routeOf(args[0]));
       }
     });
 }

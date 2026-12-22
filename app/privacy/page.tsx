@@ -9,7 +9,7 @@ import { PageTitle } from '@/components/ui/PageTitle';
 const OPERATOR = 'StudyPlan Analyzer';
 const CONTACT_EMAIL = 'studyplananalyzer@gmail.com';
 const APP_NAME = 'StudyPlan Analyzer';
-const LAST_UPDATED = '12 December 2026';
+const LAST_UPDATED = '21 December 2026';
 
 export const metadata: Metadata = {
   title: `Privacy Policy – ${APP_NAME}`,
@@ -118,6 +118,13 @@ export default function PrivacyPage() {
         details. Our hosting provider may keep standard server logs, such as IP
         address and request time, for security and troubleshooting.
       </p>
+      <p className="mt-2">
+        If something in the app breaks, it sends us an error report so we can
+        fix it. The report says what went wrong, on which page and when, and the
+        type of browser and device. It is made to leave out your name, your
+        email, your child&rsquo;s details, marks and topics, and anything you
+        type.
+      </p>
       <h3 className="mt-4 font-semibold">When you write to us</h3>
       <p className="mt-1">
         If you email us, we keep your email and our reply only to help you and
@@ -161,6 +168,10 @@ export default function PrivacyPage() {
         <li>Vercel, which hosts the app. The app runs in Singapore.</li>
         <li>
           Neon, which runs our database. The database is stored in Singapore.
+        </li>
+        <li>
+          Sentry, which receives the error reports described in section 1. They
+          are stored in the European Union.
         </li>
       </ul>
       <p className="mt-2">

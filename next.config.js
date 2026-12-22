@@ -3,7 +3,8 @@
 // Sent with every response. The app loads nothing from other origins except
 // Google's sign-in (Google Identity Services: its script, button frame,
 // stylesheet and requests, all under accounts.google.com/gsi/, as Google
-// documents). Everything else comes from 'self': no framing of this app
+// documents), and error reports sent to Sentry when its DSN is set.
+// Everything else comes from 'self': no framing of this app
 // (clickjacking), no <base> or form hijacking, no plugins. 'unsafe-inline'
 // for scripts is needed by Next.js's inline bootstrap scripts unless every
 // page is rendered per request with a nonce; 'unsafe-eval' only in
@@ -12,6 +13,9 @@
 // what default-src already allowed: the service worker and manifest at /sw.js
 // and /manifest.webmanifest.
 const isDev = process.env.NODE_ENV !== 'production';
+// Error reports (lib/monitoring). Unset: none are sent and nothing is allowed.
+const SENTRY_DSN = process.env.NEXT_PUBLIC_SENTRY_DSN;
+const SENTRY = SENTRY_DSN ? ` ${new URL(SENTRY_DSN).origin}` : '';
 const GOOGLE_GSI = 'https://accounts.google.com/gsi/';
 const csp = [
   "default-src 'self'",
@@ -19,7 +23,7 @@ const csp = [
   `style-src 'self' 'unsafe-inline' ${GOOGLE_GSI}style`,
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  `connect-src 'self' ${GOOGLE_GSI}`,
+  `connect-src 'self' ${GOOGLE_GSI}${SENTRY}`,
   `frame-src ${GOOGLE_GSI}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
@@ -50,7 +54,13 @@ const nextConfig = {
   // Next.js offers security upgrades only (not every new release).
   experimental: { agentUpgrade: 'security' },
   // Changes with every build, so every deploy changes /sw.js (app/sw.js/route.ts).
-  env: { SW_BUILD_VERSION: String(Date.now()) },
+  // SENTRY_ENV and SENTRY_RELEASE label each error report with where it came
+  // from (production, preview or development) and which commit was running.
+  env: {
+    SW_BUILD_VERSION: String(Date.now()),
+    SENTRY_ENV: process.env.VERCEL_ENV ?? 'development',
+    SENTRY_RELEASE: process.env.VERCEL_GIT_COMMIT_SHA ?? '',
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

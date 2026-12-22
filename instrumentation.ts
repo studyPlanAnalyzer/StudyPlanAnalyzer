@@ -1,3 +1,5 @@
+import type { Instrumentation } from 'next';
+
 // Runs once when the server starts.
 export async function register() {
   // Development and preview deployments only: let appDay() see the dev
@@ -11,3 +13,11 @@ export async function register() {
     installDevClock();
   }
 }
+
+// Errors thrown while a page is rendered. API routes answer their own errors
+// (lib/api/handler.ts), so those never get here.
+export const onRequestError: Instrumentation.onRequestError = async (err, request, context) => {
+  if (process.env.NEXT_RUNTIME !== 'nodejs') return;
+  const { sendServerError } = await import('@/lib/monitoring/server');
+  await sendServerError(err, 'page', `${request.method} ${context.routePath}`);
+};
